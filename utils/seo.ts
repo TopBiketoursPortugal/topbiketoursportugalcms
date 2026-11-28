@@ -47,8 +47,10 @@ export async function getPageSeo(
   // this function: 28 are authored copy over 60 on their own, and 5 are over
   // only because the author typed a brand mention into the title. Both are a
   // copy-length fix for the Content Writer, not a template one.
+  // `page_title_exact` opts a page out of the brand suffix — see the field's
+  // comment in src/schemas/seo.ts for the two cases that need it.
   const title = pageTitle
-    ? pageTitle.includes(siteName)
+    ? page.seo?.page_title_exact === true || pageTitle.includes(siteName)
       ? pageTitle
       : withBrandSuffix(pageTitle, titleTemplate, titleTemplateShort)
     : siteData.site_title;
