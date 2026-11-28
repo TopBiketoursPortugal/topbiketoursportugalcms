@@ -6738,6 +6738,11 @@
       "status": 301
     },
     {
+      "from": "/porto-bike-tours/",
+      "destination": "/bike-tours-porto-portugal/",
+      "status": 301
+    },
+    {
       "from": "/pt/about-us/",
       "destination": "/pt/calendario-tours/",
       "status": 301
@@ -9038,6 +9043,11 @@
       "status": 301
     },
     {
+      "from": "/tours/regions/multi-day-cycling-routes-from-porto/",
+      "destination": "/tours/regions/porto/",
+      "status": 301
+    },
+    {
       "from": "/tours/regions/portonorte/",
       "destination": "/tours/regions/porto/",
       "status": 301
@@ -9164,6 +9174,11 @@
     },
     {
       "from": "/tours/tags/self-guided-bicycle-tours-in-portugal/",
+      "destination": "/tours/tags/self-guided/",
+      "status": 301
+    },
+    {
+      "from": "/tours/tags/self-guided-bike-tours-in-portugal/",
       "destination": "/tours/tags/self-guided/",
       "status": 301
     },
