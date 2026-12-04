@@ -253,6 +253,11 @@
       "status": 301
     },
     {
+      "from": "/blog/cycling-portugals-atlantic-coast-a-silver-coast-guide-from-nazare-to-sintra/",
+      "destination": "/blog/portugal-atlantic-coast-bike-tour/",
+      "status": 301
+    },
+    {
       "from": "/blog/cycling-southern-portugal-a-complete-algarve-bike-tour-guide/",
       "destination": "/blog/cycling-southern-portugal-algarve-bike-tour/",
       "status": 301
