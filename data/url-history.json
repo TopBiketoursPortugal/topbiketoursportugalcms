@@ -8,6 +8,11 @@
       "status": 301
     },
     {
+      "from": "/all-our-bike-tours/",
+      "destination": "/bike-tours-in-portugal/",
+      "status": 301
+    },
+    {
       "from": "/bicycles/",
       "destination": "/rent-bike-porto-portugal/",
       "status": 301
@@ -6743,6 +6748,11 @@
       "status": 301
     },
     {
+      "from": "/porto-day-tours-by-bike/",
+      "destination": "/bike-tours-porto-portugal/",
+      "status": 301
+    },
+    {
       "from": "/pt/about-us/",
       "destination": "/pt/calendario-tours/",
       "status": 301
@@ -8763,6 +8773,11 @@
       "status": 301
     },
     {
+      "from": "/tours/douro-valley-day-trip-by-bike/",
+      "destination": "/tours/douro-valley-full-day-bike-ride/",
+      "status": 301
+    },
+    {
       "from": "/tours/douro-valley-full-day-bike-tour-or-top-bike-tours-portugal/",
       "destination": "/tours/douro-valley-full-day-bike-ride/",
       "status": 301
@@ -8800,6 +8815,11 @@
     {
       "from": "/tours/electric-biking-on-gentle-trails-in-the-heart-of-portugal/",
       "destination": "/tours/electric-biking-coimbra-to-aveiro-loop/",
+      "status": 301
+    },
+    {
+      "from": "/tours/extended-alentejo-bike-tour-wine-country-and-castles/",
+      "destination": "/tours/more-of-biking-alentejo-wine-country-and-castles/",
       "status": 301
     },
     {
@@ -9075,6 +9095,11 @@
     {
       "from": "/tours/santiago-de-compostela-biketour-more-than-a-pilgrimage-and-christian-site/",
       "destination": "/tours/santiago-de-compostela-central-way/",
+      "status": 301
+    },
+    {
+      "from": "/tours/silver-coast-bike-tour-coimbra-to-lisbon/",
+      "destination": "/tours/atlantic-coast-to-lisbon-bike-tour/",
       "status": 301
     },
     {
