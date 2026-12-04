@@ -51,11 +51,12 @@ const seo = {
   // "/src/assets/images/pinhao3.jpg".
   featured_image_alt: tour.data.image?.alt ?? tour.data.title,
   // Deliberately NOT `tour.data.seo?.canonical_url`, unlike the taxonomy
-  // templates. Four tours carry a canonical pointing at a *different* tour
-  // (e.g. bike-tours-douro-valley-easy -> bike-tours-douro-valley). Honouring
-  // those would drop four live, indexed product pages out of Google. If that
-  // consolidation is ever wanted, clear the frontmatter first and decide it
-  // deliberately — do not make it a side effect of wiring this field up.
+  // templates. Tours used to carry canonicals pointing at a *different* tour
+  // (e.g. bike-tours-douro-valley-easy -> bike-tours-douro-valley), which
+  // would have dropped live product pages out of Google; those were cleared,
+  // but CloudCannon editors can re-enter one. Every tour is its own product,
+  // so it self-canonicalises. Consolidating two tours is a 301 in
+  // data/routing.json, decided deliberately — never a canonical tag.
   canonical_url: null
 } satisfies SEOProps;
 const hrefs = await getTourLanguagesAlternates(tour, Astro.site);
