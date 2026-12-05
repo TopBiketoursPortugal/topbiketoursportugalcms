@@ -422,7 +422,7 @@
     },
     {
       "from": "/posts/discover-the-wonders-of-portugal-with-bike-rides-through-the-douro-valley/",
-      "destination": "/blog/discover-the-wonders-of-portugal-with-bike-rides-through-the-douro-valley/",
+      "destination": "/tours/bike-tours-douro-valley/",
       "status": 301
     },
     {
@@ -542,7 +542,7 @@
     },
     {
       "from": "/pt/blog/best-bike-tours-portugal",
-      "destination": "/pt/blog/as-melhores-bike-tours-portugal/",
+      "destination": "/pt/blog/tours-de-ciclismo-em-portugal-o-que-precisa-de-saber/",
       "status": 301
     },
     {
@@ -572,7 +572,7 @@
     },
     {
       "from": "/pt/blog/descubra-as-maravilhas-de-portugal-com-passeios-de-bicicleta-pelo-vale-do-douro/",
-      "destination": "/pt/blog/descubra-portugal-com-passeios-de-bicicleta-pelo-douro/",
+      "destination": "/pt/tours/cycling-tours-douro-wine/",
       "status": 301
     },
     {
@@ -622,7 +622,7 @@
     },
     {
       "from": "/pt/posts/descubra-as-maravilhas-de-portugal-com-passeios-de-bicicleta-pelo-vale-do-douro/",
-      "destination": "/pt/blog/descubra-portugal-com-passeios-de-bicicleta-pelo-douro/",
+      "destination": "/pt/tours/cycling-tours-douro-wine/",
       "status": 301
     },
     {
@@ -1173,6 +1173,246 @@
     {
       "from": "/blog/tours-from-porto-to-santiago-de-compostela-in-portugal/",
       "destination": "/blog/best-time-to-cycle-in-portugal/",
+      "status": 301
+    },
+    {
+      "from": "/blog/douro-valley-bike-tour/",
+      "destination": "/blog/cycling-tours-in-the-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/de/blog/douro-valley-bike-tour/",
+      "destination": "/de/blog/cycling-tours-in-the-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/es/blog/douro-valley-bike-tour/",
+      "destination": "/es/blog/cycling-tours-in-the-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/fr/blog/douro-valley-bike-tour/",
+      "destination": "/fr/blog/cycling-tours-in-the-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/nl/blog/douro-valley-bike-tour/",
+      "destination": "/nl/blog/cycling-tours-in-the-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/tour-de-bicicleta-no-vale-do-douro/",
+      "destination": "/pt/blog/tours-de-ciclismo-no-vale-do-douro/",
+      "status": 301
+    },
+    {
+      "from": "/blog/cycling-douro-valley-guide/",
+      "destination": "/blog/cycling-tours-in-the-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/de/blog/cycling-douro-valley-guide/",
+      "destination": "/de/blog/cycling-tours-in-the-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/es/blog/cycling-douro-valley-guide/",
+      "destination": "/es/blog/cycling-tours-in-the-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/fr/blog/cycling-douro-valley-guide/",
+      "destination": "/fr/blog/cycling-tours-in-the-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/nl/blog/cycling-douro-valley-guide/",
+      "destination": "/nl/blog/cycling-tours-in-the-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/descubra-o-vale-do-douro-de-bicicleta-vinhos-paisagens-e-estradas/",
+      "destination": "/pt/blog/tours-de-ciclismo-no-vale-do-douro/",
+      "status": 301
+    },
+    {
+      "from": "/blog/discover-the-wonders-of-portugal-with-bike-rides-through-the-douro-valley/",
+      "destination": "/tours/bike-tours-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/de/blog/discover-the-wonders-of-portugal-with-bike-rides-through-the-douro-valley/",
+      "destination": "/de/tours/bike-tours-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/es/blog/discover-the-wonders-of-portugal-with-bike-rides-through-the-douro-valley/",
+      "destination": "/es/tours/bike-tours-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/fr/blog/discover-the-wonders-of-portugal-with-bike-rides-through-the-douro-valley/",
+      "destination": "/fr/tours/bike-tours-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/nl/blog/discover-the-wonders-of-portugal-with-bike-rides-through-the-douro-valley/",
+      "destination": "/nl/tours/bike-tours-douro-valley/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/descubra-portugal-com-passeios-de-bicicleta-pelo-douro/",
+      "destination": "/pt/tours/cycling-tours-douro-wine/",
+      "status": 301
+    },
+    {
+      "from": "/blog/multi-day-cycling-tours-atlantic-coast-portugal/",
+      "destination": "/tours/atlantic-coast-to-lisbon-bike-tour/",
+      "status": 301
+    },
+    {
+      "from": "/de/blog/multi-day-cycling-tours-atlantic-coast-portugal/",
+      "destination": "/de/tours/atlantic-coast-to-lisbon-bike-tour/",
+      "status": 301
+    },
+    {
+      "from": "/es/blog/multi-day-cycling-tours-atlantic-coast-portugal/",
+      "destination": "/es/tours/atlantic-coast-to-lisbon-bike-tour/",
+      "status": 301
+    },
+    {
+      "from": "/fr/blog/multi-day-cycling-tours-atlantic-coast-portugal/",
+      "destination": "/fr/tours/atlantic-coast-to-lisbon-bike-tour/",
+      "status": 301
+    },
+    {
+      "from": "/nl/blog/multi-day-cycling-tours-atlantic-coast-portugal/",
+      "destination": "/nl/tours/atlantic-coast-to-lisbon-bike-tour/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/varios-dias-a-pedalar-pela-costa-atlantica-melhores-rotas-e-dicas/",
+      "destination": "/pt/tours/costa-da-prata-2/",
+      "status": 301
+    },
+    {
+      "from": "/blog/scenic-route-porto-to-santiago-compostela/",
+      "destination": "/blog/cycling-portuguese-camino-porto-to-santiago/",
+      "status": 301
+    },
+    {
+      "from": "/de/blog/scenic-route-porto-to-santiago-compostela/",
+      "destination": "/de/blog/cycling-portuguese-camino-porto-to-santiago/",
+      "status": 301
+    },
+    {
+      "from": "/es/blog/scenic-route-porto-to-santiago-compostela/",
+      "destination": "/es/blog/cycling-portuguese-camino-porto-to-santiago/",
+      "status": 301
+    },
+    {
+      "from": "/fr/blog/scenic-route-porto-to-santiago-compostela/",
+      "destination": "/fr/blog/cycling-portuguese-camino-porto-to-santiago/",
+      "status": 301
+    },
+    {
+      "from": "/nl/blog/scenic-route-porto-to-santiago-compostela/",
+      "destination": "/nl/blog/cycling-portuguese-camino-porto-to-santiago/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/rota-mitica-porto-to-santiago-compostela/",
+      "destination": "/pt/blog/pedalar-o-caminho-portugues-de-porto-a-santiago/",
+      "status": 301
+    },
+    {
+      "from": "/blog/7-reasons-bike-tour-porto-lisbon/",
+      "destination": "/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/de/blog/7-reasons-bike-tour-porto-lisbon/",
+      "destination": "/de/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/es/blog/7-reasons-bike-tour-porto-lisbon/",
+      "destination": "/es/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/fr/blog/7-reasons-bike-tour-porto-lisbon/",
+      "destination": "/fr/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/nl/blog/7-reasons-bike-tour-porto-lisbon/",
+      "destination": "/nl/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/7-motivos-bike-tour-porto-lisboa/",
+      "destination": "/pt/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/blog/best-bike-tours-portugal/",
+      "destination": "/blog/portugal-cycling-tours-all-you-need-to-know/",
+      "status": 301
+    },
+    {
+      "from": "/de/blog/best-bike-tours-portugal/",
+      "destination": "/de/blog/portugal-cycling-tours-all-you-need-to-know/",
+      "status": 301
+    },
+    {
+      "from": "/es/blog/best-bike-tours-portugal/",
+      "destination": "/es/blog/portugal-cycling-tours-all-you-need-to-know/",
+      "status": 301
+    },
+    {
+      "from": "/fr/blog/best-bike-tours-portugal/",
+      "destination": "/fr/blog/portugal-cycling-tours-all-you-need-to-know/",
+      "status": 301
+    },
+    {
+      "from": "/nl/blog/best-bike-tours-portugal/",
+      "destination": "/nl/blog/portugal-cycling-tours-all-you-need-to-know/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/as-melhores-bike-tours-portugal/",
+      "destination": "/pt/blog/tours-de-ciclismo-em-portugal-o-que-precisa-de-saber/",
+      "status": 301
+    },
+    {
+      "from": "/blog/cycling-portugal-bike-tours-portugal/",
+      "destination": "/blog/portugal-cycling-tours-all-you-need-to-know/",
+      "status": 301
+    },
+    {
+      "from": "/de/blog/cycling-portugal-bike-tours-portugal/",
+      "destination": "/de/blog/portugal-cycling-tours-all-you-need-to-know/",
+      "status": 301
+    },
+    {
+      "from": "/es/blog/cycling-portugal-bike-tours-portugal/",
+      "destination": "/es/blog/portugal-cycling-tours-all-you-need-to-know/",
+      "status": 301
+    },
+    {
+      "from": "/fr/blog/cycling-portugal-bike-tours-portugal/",
+      "destination": "/fr/blog/portugal-cycling-tours-all-you-need-to-know/",
+      "status": 301
+    },
+    {
+      "from": "/nl/blog/cycling-portugal-bike-tours-portugal/",
+      "destination": "/nl/blog/portugal-cycling-tours-all-you-need-to-know/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/pedalar-em-portugal-o-que-saber/",
+      "destination": "/pt/blog/tours-de-ciclismo-em-portugal-o-que-precisa-de-saber/",
       "status": 301
     }
   ]
