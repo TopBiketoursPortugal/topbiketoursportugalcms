@@ -29,11 +29,9 @@
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
 
+  /* Phones keep the body sizes: the audience skews older and reads on small
+     screens, so only display sizes step down below 640px. */
   @media (width < 640px) {
-    --font-size-xs: 0.625rem;
-    --font-size-sm: 0.75rem;
-    --font-size-md: 0.875rem;
-    --font-size-lg: 1rem;
     --font-size-xl: 1.125rem;
     --font-size-2xl: 1.375rem;
     --font-size-3xl: 1.625rem;

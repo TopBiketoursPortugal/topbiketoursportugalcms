@@ -82,11 +82,19 @@ const { container: containerStyle, text: textStyle } = textVariants({
 });
 ---
 
-<div class={containerStyle()}>
+<div class:list={[containerStyle(), 'text-section']}>
   <Prose class={textStyle()} set:html={textHTML} />
 </div>
 
 <style is:global>
+  /* Editors build long pages from many consecutive text blocks with no
+     vertical padding, so a section's opening heading landed directly under
+     the previous paragraph. A block that opens on a heading gets the room
+     above it that the heading needs to read as a new section. */
+  .text-section:has(> .prose > :is(h2, h3):first-child) {
+    padding-top: clamp(2rem, 3vw + 1rem, 3.5rem);
+  }
+
   .prose-table-scroll {
     max-width: 100%;
     overflow-x: auto;
