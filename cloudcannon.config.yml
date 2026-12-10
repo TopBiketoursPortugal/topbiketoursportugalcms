@@ -262,6 +262,13 @@ collections_config:
         type: text
         comment: Duration of this package (e.g. "3 days")
         cascade: true
+      packages[*].wetravelUuid:
+        type: text
+        label: WeTravel trip ID
+        comment:
+          The WeTravel trip this package's Book now button opens (the number in
+          its checkout link). Leave empty and the column offers an enquiry instead.
+        cascade: true
       packagesTitle:
         type: text
         comment: Optional heading shown above the first pricing table

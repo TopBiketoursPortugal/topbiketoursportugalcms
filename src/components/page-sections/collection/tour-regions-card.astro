@@ -109,8 +109,11 @@ const teaser = showTeaser ? card_teaser : undefined;
     />
     {/* A heading, like the hstack variant — the region name is the card's
           title, and a bare <span> left this grid absent from the outline. */}
-    <h3 class="font-heading absolute inset-x-0 bottom-0 p-3 text-center text-lg font-bold text-white capitalize drop-shadow-sm transition-transform duration-300 group-hover:-translate-y-1">
-      {anchorText}
+    {/* "Porto/North" has no break opportunity, so on a 77px footer tile it
+        ran 37px past the image. A zero-width space after the slash lets it
+        wrap there and nowhere else. */}
+    <h3 class="font-heading absolute inset-x-0 bottom-0 p-2 text-center text-base leading-tight font-bold text-balance text-white capitalize drop-shadow-sm transition-transform duration-300 group-hover:-translate-y-1 sm:p-3 sm:text-lg">
+      {String(anchorText ?? '').replace(/\//g, '/\u200B')}
     </h3>
   </a>
 ) : (

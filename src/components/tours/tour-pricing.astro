@@ -5,8 +5,10 @@ import type { InferEntrySchema } from 'astro:content';
 import Price from 'src/components/building-blocks/price/price.astro';
 import TourBookNow from './tour-book-now.astro';
 import { isAffirmative, isInclusionFlag } from 'utils/inclusion-flag';
-import { packageStyle } from 'utils/package-style';
+import type { Season } from 'utils/seasons';
+import { describeSeasonRow } from 'utils/seasons';
 import { t } from 'utils/i18n';
+import { cn } from 'utils/cn';
 
 /*
  * One comparison grid per pricing table: packages are columns, features are
@@ -31,6 +33,13 @@ type Props = {
   variant?: 'pricing' | 'matrix';
   /** Accessible name for the scrolling region, i.e. the table's heading. */
   label?: string;
+  /**
+   * Season codes and dates parsed from the tour's pricing notes. A row named
+   * "Single room supplement LS" then reads "Single room supplement · Low
+   * season" with its dates under it, instead of sending the reader to a list
+   * further down the page to decode "LS".
+   */
+  seasons?: Season[];
 };
 
 const {
@@ -38,7 +47,8 @@ const {
   language = 'en',
   tour,
   variant = 'pricing',
-  label = ''
+  label = '',
+  seasons = []
 } = Astro.props;
 
 const showPrice = variant === 'pricing';
@@ -53,22 +63,42 @@ const cleanTitle = (value: string) =>
   unescape(value).replace(/^#+\s*/, '').trim();
 
 /*
- * A value that is nothing but a euro amount ("1.621€", "+258€", "€ 52")
- * renders through <Price>, so the currency switcher converts it like every
- * other figure on the page. Anything with words in it ("extra 361€ (at your
- * hotel)") stays exactly as authored.
+ * Euro amounts render through <Price>, so the currency switcher converts them
+ * like every other figure on the page. A cell that is only an amount ("+258€")
+ * becomes a price; a cell with exactly one amount among words ("extra 361€ (at
+ * your hotel)") keeps its words around a converted price. Before, the second
+ * kind stayed in euros beside converted dollars in the same table.
  */
-const AMOUNT = /^\s*([+−-]?)\s*€?\s*(\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,](\d{1,2}))?\s*€?\s*$/u;
+const AMOUNT_CORE = String.raw`([+−-]?)\s*€\s*(\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?!\d)|([+−-]?)\s*(\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,](\d{1,2}))?\s*€`;
+const AMOUNT_ANY = new RegExp(AMOUNT_CORE, 'gu');
+function toAmount(sign: string, whole: string, cents?: string) {
+  const amount = Number(`${whole.replace(/[.,\s]/g, '')}.${cents ?? '0'}`);
+  if (!Number.isFinite(amount)) return null;
+  return { sign: sign === '+' ? '+' : sign ? '−' : '', amount };
+}
 function parseAmount(raw: string) {
   const value = unescape(raw);
-  if (!/€/.test(value)) return null;
-  const match = value.match(AMOUNT);
-  if (!match) return null;
-  const whole = match[2].replace(/[.,\s]/g, '');
-  const amount = Number(`${whole}.${match[3] ?? '0'}`);
-  if (!Number.isFinite(amount)) return null;
-  return { sign: match[1] === '+' ? '+' : match[1] ? '−' : '', amount };
+  const matches = [...value.matchAll(AMOUNT_ANY)];
+  if (matches.length !== 1) return null;
+  const [match] = matches;
+  const parsed = match[2]
+    ? toAmount(match[1], match[2], match[3])
+    : toAmount(match[4], match[5], match[6]);
+  if (!parsed) return null;
+  const index = match.index ?? 0;
+  return {
+    ...parsed,
+    before: value.slice(0, index).trimStart(),
+    after: value.slice(index + match[0].length).trimEnd()
+  };
 }
+
+// "minimum 8 pax" is trade shorthand; the reader is not in the trade.
+const peopleUnit = t('Tour.Info.Group.Unit', language);
+const plainWords = (value: string) =>
+  unescape(value).replace(/(\d+)\s*pax\b/giu, `$1 ${peopleUnit}`);
+
+const isBlank = (value: string) => /^\s*[-–—]?\s*$/u.test(unescape(value));
 
 type Cell = { description: string; info: string } | undefined;
 const rowTitles: string[] = [];
@@ -86,10 +116,36 @@ const cellFor = (pkg: TourPackageSchema, title: string): Cell => {
   const feature = (pkg.included ?? []).find(
     (f) => cleanTitle(f.title ?? '') === title
   );
-  return feature
-    ? { description: feature.description ?? '', info: feature.info ?? '' }
-    : undefined;
+  if (!feature) return undefined;
+  const cell = { description: feature.description ?? '', info: feature.info ?? '' };
+  return isBlank(cell.description) && !cell.info.trim() ? undefined : cell;
 };
+
+/*
+ * Rows with nothing in any column are dropped, and a row whose value is the
+ * same amount or text for every package ("+280€" under all three) prints it
+ * once across the columns. A seasons table that repeated each surcharge three times now reads
+ * as what it is: one surcharge per season.
+ */
+const rows = rowTitles
+  .map((title) => {
+    const cells = packages.map((pkg) => cellFor(pkg, title));
+    const first = cells[0];
+    // Ticks stay one per column: a row of ticks is how a comparison grid is
+    // scanned. Only repeated amounts and text are merged.
+    const shared =
+      packages.length > 1 &&
+      !!first &&
+      !isInclusionFlag(first.description) &&
+      cells.every(
+        (cell) =>
+          !!cell &&
+          cell.description.trim() === first.description.trim() &&
+          cell.info.trim() === first.info.trim()
+      );
+    return { title, cells, shared, label: describeSeasonRow(title, seasons) };
+  })
+  .filter((row) => row.cells.some(Boolean));
 
 const includedLabel = t('Tour.Pricing.Included', language);
 const notIncludedLabel = t('Tour.Pricing.NotIncluded', language);
@@ -113,13 +169,13 @@ const bookButtonClass =
     >
       <table
         class="w-full border-separate border-spacing-0 text-[0.9375rem]"
-        style={`min-width: ${packages.length > 2 ? 10 + packages.length * 9 : 0}rem`}
+        style={`min-width: ${packages.length > 2 ? 8.5 + packages.length * 9 : 0}rem`}
       >
         <thead>
           <tr>
             <th
               scope="col"
-              class="pricing-sticky w-[34%] border-b border-gray-200 bg-gray-50 p-3 text-left align-bottom text-sm font-medium text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+              class="pricing-sticky w-[8.5rem] border-b sm:w-[34%] border-gray-200 bg-gray-50 p-3 text-left align-bottom text-sm font-medium text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
             >
               <span class="sr-only">{t('Tour.Pricing.Feature', language)}</span>
             </th>
@@ -173,7 +229,7 @@ const bookButtonClass =
                         tour={tour}
                         language={language}
                         variant="column"
-                        packageStyle={packageStyle(pkg.title)}
+                        packageUuid={pkg.wetravelUuid}
                         buttonClass={bookButtonClass}
                       />
                     </div>
@@ -184,16 +240,21 @@ const bookButtonClass =
           </tr>
         </thead>
         <tbody>
-          {rowTitles.map((title) => (
+          {rows.map((row) => (
             <tr class="even:bg-gray-50/60 dark:even:bg-gray-900/40">
               <th
                 scope="row"
                 class="pricing-sticky border-b border-gray-100 p-3 text-left align-top font-normal text-gray-700 dark:border-gray-800 dark:text-gray-200"
               >
-                {title}
+                {plainWords(row.label.title)}
+                {row.label.dates ? (
+                  <span class="mt-0.5 block text-sm text-gray-600 dark:text-gray-400">
+                    {row.label.dates}
+                  </span>
+                ) : null}
               </th>
-              {packages.map((pkg) => {
-                const cell = cellFor(pkg, title);
+              {(row.shared ? [row.cells[0]] : row.cells).map((cell) => {
+                const span = row.shared ? packages.length : undefined;
                 if (!cell) {
                   return (
                     <td class="border-b border-l border-gray-100 p-3 text-center align-top text-gray-400 dark:border-gray-800">
@@ -206,8 +267,14 @@ const bookButtonClass =
                 const amount = flag ? null : parseAmount(cell.description);
                 return (
                   <td
-                    class="border-b border-l border-gray-100 p-3 text-center align-top text-gray-900 tabular-nums dark:border-gray-800 dark:text-gray-100"
-                    title={cell.info || undefined}
+                    colspan={span}
+                    class={cn(
+                      'border-b border-l border-gray-100 p-3 align-top text-gray-900 tabular-nums dark:border-gray-800 dark:text-gray-100',
+                      // A value spanning every column is centred on a wide
+                      // screen; on a phone the centre is off-screen, so it
+                      // starts at the first package column instead.
+                      span ? 'text-left sm:text-center' : 'text-center'
+                    )}
                   >
                     {flag ? (
                       yes ? (
@@ -224,16 +291,19 @@ const bookButtonClass =
                         />
                       )
                     ) : amount ? (
-                      <span class="font-medium whitespace-nowrap">
+                      <span class="font-medium">
+                        {amount.before ? `${plainWords(amount.before)} ` : null}
                         <Price
                           amount={amount.amount}
                           sign={amount.sign}
                           currency={currency}
                           language={language}
+                          class="whitespace-nowrap"
                         />
+                        {amount.after ? ` ${plainWords(amount.after)}` : null}
                       </span>
                     ) : (
-                      <span class="font-medium">{unescape(cell.description)}</span>
+                      <span class="font-medium">{plainWords(cell.description)}</span>
                     )}
                     {cell.info ? (
                       <span class="mt-1 block text-sm font-normal text-gray-600 dark:text-gray-300">

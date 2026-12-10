@@ -121,7 +121,7 @@ const navColumns = links.filter(({ links: sub = [] }) => sub.length > 1);
         <h3 class="mb-3 text-sm font-bold tracking-wider text-white uppercase">
           {t('Footer.TourRegionsTitle', language)}
         </h3>
-        <div class="grid grid-cols-2 gap-1.5">
+        <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           {regions.map((region) => (
             <TourRegionsCard
               region={region}

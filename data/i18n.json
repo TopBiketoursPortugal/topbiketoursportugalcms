@@ -249,7 +249,14 @@
     "Tour.Info.Pickup": "Pickup in Porto included",
     "Tour.Section.Reviews.Others": "No reviews for this tour yet. Recent reviews of our other rides:",
     "Tour.Sheet.Close": "Close",
-    "Tour.Booking.StyleLabel": "Tour style"
+    "Tour.Booking.StyleLabel": "Tour style",
+    "Tour.Form.TourDate.Unsure": "Not sure yet",
+    "Tour.Section.Map.Loading": "Route map",
+    "Tour.Section.Map.Open": "Open the route map",
+    "Tour.Carousel.Previous": "Previous review",
+    "Tour.Carousel.Next": "Next review",
+    "Tour.Form.Terms.Modal.MultiDay": "Sending this enquiry commits you to nothing. If you book, our terms and conditions apply, including separate cancellation rules for guided and self-guided tours.",
+    "Tour.Form.Terms.Modal.Link": "Read the full terms and conditions"
   },
   "pt": {
     "Bikes.MoreInfo": "Mais informações",
@@ -501,7 +508,14 @@
     "Tour.Info.Pickup": "Recolha no Porto incluída",
     "Tour.Section.Reviews.Others": "Ainda sem avaliações deste tour. Avaliações recentes dos nossos outros passeios:",
     "Tour.Sheet.Close": "Fechar",
-    "Tour.Booking.StyleLabel": "Tipo de tour"
+    "Tour.Booking.StyleLabel": "Tipo de tour",
+    "Tour.Form.TourDate.Unsure": "Ainda não sei",
+    "Tour.Section.Map.Loading": "Mapa do percurso",
+    "Tour.Section.Map.Open": "Abrir o mapa do percurso",
+    "Tour.Carousel.Previous": "Avaliação anterior",
+    "Tour.Carousel.Next": "Avaliação seguinte",
+    "Tour.Form.Terms.Modal.MultiDay": "Enviar este pedido não o compromete a nada. Se reservar, aplicam-se os nossos termos e condições, incluindo regras de cancelamento diferentes para tours guiados e autoguiados.",
+    "Tour.Form.Terms.Modal.Link": "Ler os termos e condições completos"
   },
   "de": {
     "Bikes.MoreInfo": "Mehr erfahren",
@@ -753,7 +767,14 @@
     "Tour.Info.Pickup": "Abholung in Porto inklusive",
     "Tour.Section.Reviews.Others": "Für diese Tour gibt es noch keine Bewertungen. Aktuelle Bewertungen unserer anderen Touren:",
     "Tour.Sheet.Close": "Schließen",
-    "Tour.Booking.StyleLabel": "Tourart"
+    "Tour.Booking.StyleLabel": "Tourart",
+    "Tour.Form.TourDate.Unsure": "Noch nicht sicher",
+    "Tour.Section.Map.Loading": "Routenkarte",
+    "Tour.Section.Map.Open": "Routenkarte öffnen",
+    "Tour.Carousel.Previous": "Vorherige Bewertung",
+    "Tour.Carousel.Next": "Nächste Bewertung",
+    "Tour.Form.Terms.Modal.MultiDay": "Diese Anfrage verpflichtet Sie zu nichts. Wenn Sie buchen, gelten unsere AGB, mit eigenen Stornobedingungen für geführte und selbstgeführte Touren.",
+    "Tour.Form.Terms.Modal.Link": "Vollständige AGB lesen"
   },
   "es": {
     "Bikes.MoreInfo": "Más información",
@@ -1005,7 +1026,14 @@
     "Tour.Info.Pickup": "Recogida en Oporto incluida",
     "Tour.Section.Reviews.Others": "Aún no hay opiniones de este tour. Opiniones recientes de nuestras otras rutas:",
     "Tour.Sheet.Close": "Cerrar",
-    "Tour.Booking.StyleLabel": "Tipo de tour"
+    "Tour.Booking.StyleLabel": "Tipo de tour",
+    "Tour.Form.TourDate.Unsure": "Aún no lo sé",
+    "Tour.Section.Map.Loading": "Mapa de la ruta",
+    "Tour.Section.Map.Open": "Abrir el mapa de la ruta",
+    "Tour.Carousel.Previous": "Opinión anterior",
+    "Tour.Carousel.Next": "Opinión siguiente",
+    "Tour.Form.Terms.Modal.MultiDay": "Enviar esta consulta no le compromete a nada. Si reserva, se aplican nuestros términos y condiciones, con normas de cancelación distintas para tours guiados y autoguiados.",
+    "Tour.Form.Terms.Modal.Link": "Leer los términos y condiciones completos"
   },
   "fr": {
     "Bikes.MoreInfo": "En savoir plus",
@@ -1257,7 +1285,14 @@
     "Tour.Info.Pickup": "Prise en charge à Porto incluse",
     "Tour.Section.Reviews.Others": "Pas encore d’avis pour ce circuit. Avis récents sur nos autres sorties :",
     "Tour.Sheet.Close": "Fermer",
-    "Tour.Booking.StyleLabel": "Formule"
+    "Tour.Booking.StyleLabel": "Formule",
+    "Tour.Form.TourDate.Unsure": "Pas encore décidé",
+    "Tour.Section.Map.Loading": "Carte de l'itinéraire",
+    "Tour.Section.Map.Open": "Ouvrir la carte de l'itinéraire",
+    "Tour.Carousel.Previous": "Avis précédent",
+    "Tour.Carousel.Next": "Avis suivant",
+    "Tour.Form.Terms.Modal.MultiDay": "Envoyer cette demande ne vous engage à rien. Si vous réservez, nos conditions générales s'appliquent, avec des règles d'annulation distinctes pour les circuits guidés et en liberté.",
+    "Tour.Form.Terms.Modal.Link": "Lire les conditions générales complètes"
   },
   "nl": {
     "Bikes.MoreInfo": "Meer info",
@@ -1509,6 +1544,13 @@
     "Tour.Info.Pickup": "Ophalen in Porto inbegrepen",
     "Tour.Section.Reviews.Others": "Nog geen beoordelingen voor deze tour. Recente beoordelingen van onze andere tochten:",
     "Tour.Sheet.Close": "Sluiten",
-    "Tour.Booking.StyleLabel": "Soort tour"
+    "Tour.Booking.StyleLabel": "Soort tour",
+    "Tour.Form.TourDate.Unsure": "Nog niet zeker",
+    "Tour.Section.Map.Loading": "Routekaart",
+    "Tour.Section.Map.Open": "Routekaart openen",
+    "Tour.Carousel.Previous": "Vorige beoordeling",
+    "Tour.Carousel.Next": "Volgende beoordeling",
+    "Tour.Form.Terms.Modal.MultiDay": "Deze aanvraag verplicht u tot niets. Als u boekt, gelden onze algemene voorwaarden, met aparte annuleringsregels voor begeleide en zelfstandige tours.",
+    "Tour.Form.Terms.Modal.Link": "Volledige algemene voorwaarden lezen"
   }
 }

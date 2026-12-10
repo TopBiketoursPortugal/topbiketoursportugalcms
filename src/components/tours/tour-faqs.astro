@@ -49,7 +49,9 @@ const items = faqs?.length > 0 ? faqs : defaultFaqs;
             />
           </svg>
         </div>
-        <Prose markdown={question} class="prose-p:my-0 font-medium" />
+        {/* The question ran into the tinted box's top, bottom and right
+            edges once it wrapped to two lines on a phone. */}
+        <Prose markdown={question} class="prose-p:my-0 py-3 pr-4 font-medium" />
       </div>
       <Prose markdown={answer} slot="default" />
     </AccordionItem>

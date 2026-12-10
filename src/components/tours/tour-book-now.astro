@@ -5,7 +5,7 @@ import TourForm from './tour-form.astro';
 import { t } from 'utils/i18n';
 import type { InferEntrySchema } from 'astro:content';
 import type { LanguageCodes } from 'src/schemas/language';
-import type { PackageStyle } from 'utils/package-style';
+import WeTravelButton from 'src/components/page-sections/wetravel-button/wetravel-button.astro';
 
 /**
  * Tour "Book Now" call-to-action. WeTravel takes priority, then the
@@ -23,12 +23,11 @@ type Props = {
   variant?: 'panel' | 'inline' | 'column';
   buttonClass?: string;
   /**
-   * 'column' only: the style of the pricing package this button sits under.
-   * A known style books exactly that trip. When the tour has no WeTravel trip
-   * for that style, the button becomes an enquiry instead of quietly opening
-   * the other style's checkout.
+   * 'column' only: the WeTravel trip of the pricing package this button sits
+   * under (`packages[].wetravelUuid`). It books exactly that trip. A package
+   * with no trip of its own gets an enquiry, never a neighbour's checkout.
    */
-  packageStyle?: PackageStyle;
+  packageUuid?: string | null;
 };
 
 const {
@@ -36,23 +35,26 @@ const {
   language,
   variant = 'panel',
   buttonClass,
-  packageStyle = 'unknown'
+  packageUuid
 } = Astro.props;
 const { wetravel, feature } = tour;
 const hasWetravel = !!(wetravel?.guidedUuid || wetravel?.selfGuidedUuid);
 const bookLabel = t('Tour.Form.Button.Text', language);
 const styleLabel = t('Tour.Booking.StyleLabel', language);
 
-const pinnedMode =
-  variant === 'column' && packageStyle !== 'unknown' ? packageStyle : undefined;
-const pinnedUuid =
-  pinnedMode === 'self'
-    ? wetravel?.selfGuidedUuid
-    : pinnedMode === 'guided'
-      ? wetravel?.guidedUuid
-      : undefined;
-// A package whose own trip is not on WeTravel must not borrow the other one.
-const pinnedWithoutTrip = hasWetravel && !!pinnedMode && !pinnedUuid;
+const columnUuid = variant === 'column' ? packageUuid?.trim() : undefined;
+// A WeTravel tour's package without its own trip must not borrow another one.
+const columnWithoutTrip = variant === 'column' && hasWetravel && !columnUuid;
+
+/*
+ * A day tour sold through FareHarbor/Bokun is bought on the spot: someone in
+ * Porto choosing this afternoon's ride. There, "Book now" leads and the
+ * enquiry is the alternative, matching the phone bar. A multi-day holiday
+ * keeps the enquiry first.
+ */
+const bookFirst = !hasWetravel && !!feature?.bokunLink;
+const primaryButtonClass =
+  'bg-accent text-heading border-transparent hover:brightness-105';
 
 // Secondary treatment for the sidebar's booking button, so it reads as the
 // alternative to the accent-coloured enquiry action above it rather than as a
@@ -71,7 +73,22 @@ const secondaryButtonClass =
    * who is ready to buy still sees "Book now" without opening anything.
    */
   <div class="flex w-full flex-col gap-3">
-    <TourForm code={tour.code} title={tour.title} />
+    {bookFirst ? (
+      <Linkbutton
+        href={feature!.bokunLink!}
+        title={bookLabel}
+        stretch
+        class={primaryButtonClass}
+      >
+        {bookLabel}
+      </Linkbutton>
+    ) : null}
+    <TourForm
+      code={tour.code}
+      title={tour.title}
+      secondary={bookFirst}
+      multiDay={tour.tourtype === 'PackageTour'}
+    />
     {/* "No payment now" describes the enquiry, so it sits under the enquiry
         button and above Book now — which does take payment. */}
     <p class="-mt-1 flex w-full items-start gap-2 text-sm text-gray-600 dark:text-gray-300">
@@ -92,18 +109,16 @@ const secondaryButtonClass =
         groupLabel={styleLabel}
         buttonClass={buttonClass ?? secondaryButtonClass}
       />
-    ) : feature?.bokunLink ? (
-      <Linkbutton
-        href={feature.bokunLink}
-        title={bookLabel}
-        stretch
-        class={buttonClass ?? secondaryButtonClass}
-      >
-        {bookLabel}
-      </Linkbutton>
     ) : null}
   </div>
-) : pinnedWithoutTrip ? (
+) : columnUuid && hasWetravel ? (
+  <WeTravelButton
+    uuid={columnUuid}
+    uid={wetravel?.uid ?? undefined}
+    label={bookLabel}
+    class={buttonClass}
+  />
+) : columnWithoutTrip ? (
   <Linkbutton
     href="#tour-booking"
     title={t('Tour.Pricing.EnquireInstead', language)}
@@ -123,7 +138,6 @@ const secondaryButtonClass =
     selfGuidedLabel={t('Tour.Booking.SelfGuided', language)}
     groupLabel={styleLabel}
     buttonClass={buttonClass}
-    mode={pinnedMode}
   />
 ) : feature?.bokunLink ? (
   <Linkbutton

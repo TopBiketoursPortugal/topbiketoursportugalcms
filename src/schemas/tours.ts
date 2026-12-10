@@ -51,6 +51,11 @@ const tourPackageSchema = z.object({
   price: priceSchema,
   popular: z.boolean().default(false),
   duration: z.coerce.string().default(''),
+  // The WeTravel trip this package books. Set per package rather than guessed
+  // from the title: "Guided Premium" is not the Guided trip, and a column
+  // that opens the wrong checkout is worse than one that offers an enquiry.
+  // Empty means the column's button is an enquiry.
+  wetravelUuid: z.coerce.string().optional().nullable(),
   included: z
     .array(
       z.object({

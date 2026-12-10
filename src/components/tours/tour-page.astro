@@ -30,6 +30,11 @@ import DifficultyScale from './difficulty-scale.astro';
 import Price from 'src/components/building-blocks/price/price.astro';
 import { getApproximationNote } from 'utils/currency';
 import { parseItinerary, totalItineraryDistance } from 'utils/itinerary';
+import {
+  describeSeasonRow,
+  parseSeasons,
+  withoutSeasonLines
+} from 'utils/seasons';
 
 type Props = { tour: InferEntrySchema<'tours'> } & VisuallyEditable;
 
@@ -105,6 +110,34 @@ const pricingTables = [
 // (packages2/packages3) carry zero-priced columns, so including them would drag
 // Math.min down to 0.
 const pricedPackages = packages;
+
+/*
+ * Season codes ("LS", "HS") are defined in the pricing notes below the
+ * tables. When the tables use them, the table rows carry the names and dates
+ * themselves and the notes drop the now-duplicated list.
+ */
+// Google My Maps embeds open full screen at the same address with
+// `/viewer` in place of `/embed`.
+const mapViewerUrl = /\/maps\/d\/(u\/\d+\/)?embed/.test(mapUrl)
+  ? mapUrl.trim().replace(/\/embed(\?|$)/, '/viewer$1')
+  : '';
+const seasons = parseSeasons(tour.afterPricing ?? '');
+const seasonsInTables =
+  seasons.length > 0 &&
+  [packages ?? [], packages2 ?? [], packages3 ?? []]
+    .flat()
+    .some((pkg) =>
+      (pkg.included ?? []).some(
+        (feature) => !!describeSeasonRow(feature.title ?? '', seasons).dates
+      )
+    );
+const tableSeasons = seasonsInTables ? seasons : [];
+const pricingNotes = seasonsInTables
+  ? withoutSeasonLines(tour.afterPricing ?? '', seasons)
+  : (tour.afterPricing ?? '');
+// The "from" price is the lowest package price, which is the first (low)
+// season's. Saying which season it is answers "from… when?".
+const fromSeason = tableSeasons[0];
 
 // Was an inline copy of MapTestimonialToReview that had drifted: it dropped
 // `date`, so the reviews on a tour page were the only undated ones on the site.
@@ -268,7 +301,7 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
     </div>
   </header>
 )}
-<div class="line-container mx-auto grid w-full grid-cols-1 justify-between gap-10 scroll-smooth px-4 sm:grid-cols-[3fr_minmax(min(200px,100%),1fr)] sm:px-6 lg:px-8">
+<div class="tour-grid line-container mx-auto grid w-full grid-cols-1 justify-between gap-10 scroll-smooth px-4 sm:grid-cols-[3fr_minmax(min(200px,100%),1fr)] sm:px-6 lg:px-8">
   {/*
     `overflow-auto` painted a real grey scrollbar under the tabs on every
     phone. `overflow-x-auto` plus the scrollbar-hiding rule at the foot of this
@@ -363,7 +396,7 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
           />
         ) : null}
 
-        <Tooltip class="align-top">
+        <Tooltip class="tour-price-info align-top">
           <i
             slot="trigger"
             class="icon-[ph--info-light] h-4 w-4 text-gray-400"
@@ -380,6 +413,11 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
           src/styles/currency.css), so it only speaks when a converted figure
           is actually on screen.
         */}
+        {fromSeason ? (
+          <p class="w-full text-sm text-gray-600 dark:text-gray-300">
+            {fromSeason.name} · {fromSeason.dates}
+          </p>
+        ) : null}
         <p class="currency-note w-full text-sm text-gray-600 dark:text-gray-300">
           {currencyNote}
         </p>
@@ -559,8 +597,19 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
       class="tour-section intersect:opacity-100 intersect-once flex min-w-0 scroll-mt-[30px] flex-col gap-8 sm:col-start-1 sm:col-end-2 md:scroll-mt-[90px]"
     >
       <Heading as="h2">{t('Tour.Section.Map.Title', language)}</Heading>
-      <div class="w-full select-none">
+      {/* The frame paints nothing until Google's map loads — and nothing at
+          all where it is blocked. The panel behind it says what belongs
+          there, and the link below opens the same map full screen. */}
+      <div class="tour-map relative w-full overflow-hidden rounded-lg bg-gray-100 select-none dark:bg-gray-800">
+        <div
+          class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-gray-600 dark:text-gray-300"
+          aria-hidden="true"
+        >
+          <i class="icon-[ph--map-trifold-light] h-8 w-8" />
+          <span class="text-sm">{t('Tour.Section.Map.Loading', language)}</span>
+        </div>
         <iframe
+          class="relative block"
           title={`${tour.title} – ${t('Tour.Section.Map.Title', language)}`}
           src={mapUrl}
           width="100%"
@@ -570,6 +619,17 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
           referrerpolicy="no-referrer-when-downgrade"
         />
       </div>
+      {mapViewerUrl ? (
+        <a
+          href={mapViewerUrl}
+          target="_blank"
+          rel="noopener"
+          class="text-primary -mt-4 inline-flex min-h-11 items-center gap-2 self-start font-medium underline underline-offset-2 dark:text-emerald-300"
+        >
+          <i class="icon-[ph--arrow-square-out] h-4 w-4" aria-hidden="true" />
+          {t('Tour.Section.Map.Open', language)}
+        </a>
+      ) : null}
     </section>
   ) : null}
   {itinerary.length > 0 ? (
@@ -607,6 +667,7 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
                   tour={tour}
                   variant={table.variant}
                   label={heading}
+                  seasons={tableSeasons}
                 />
               </div>
             </details>
@@ -624,12 +685,15 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
                 tour={tour}
                 variant={table.variant}
                 label={heading}
+                seasons={tableSeasons}
               />
             </div>
           );
         })}
 
-        <Prose markdown={tour.afterPricing ?? ''} class="col-span-full mt-8" />
+        {pricingNotes.trim() ? (
+          <Prose markdown={pricingNotes} class="col-span-full" />
+        ) : null}
       </div>
     </section>
   ) : null}
@@ -666,14 +730,14 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
         style="box-sizing: border-box;"
       >
         <button
-          class="nav-btn prev absolute top-1/2 -left-4 z-10 hidden -translate-y-1/2 rounded-full bg-white/80 p-2 shadow-md transition-opacity hover:bg-white disabled:opacity-0 sm:-left-6 sm:block dark:bg-black/50 dark:hover:bg-black/80"
-          aria-label="Previous slide"
+          class="nav-btn prev absolute top-1/2 -left-4 z-10 hidden -translate-y-1/2 rounded-full bg-white/80 p-3 shadow-md transition-opacity hover:bg-white disabled:opacity-0 sm:-left-6 sm:block dark:bg-black/50 dark:hover:bg-black/80"
+          aria-label={t('Tour.Carousel.Previous', language)}
         >
           <i class="icon-[ph--caret-left-bold] text-xl" />
         </button>
         <button
-          class="nav-btn next absolute top-1/2 -right-4 z-10 hidden -translate-y-1/2 rounded-full bg-white/80 p-2 shadow-md transition-opacity hover:bg-white disabled:opacity-0 sm:-right-6 sm:block dark:bg-black/50 dark:hover:bg-black/80"
-          aria-label="Next slide"
+          class="nav-btn next absolute top-1/2 -right-4 z-10 hidden -translate-y-1/2 rounded-full bg-white/80 p-3 shadow-md transition-opacity hover:bg-white disabled:opacity-0 sm:-right-6 sm:block dark:bg-black/50 dark:hover:bg-black/80"
+          aria-label={t('Tour.Carousel.Next', language)}
         >
           <i class="icon-[ph--caret-right-bold] text-xl" />
         </button>
@@ -962,6 +1026,40 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
     const enquiry = () =>
       sheet.querySelector<HTMLDetailsElement>('[data-tour-enquiry]');
 
+    /*
+     * `aria-modal` only tells a screen reader the rest is out of reach; the
+     * keyboard still walked out of the sheet into the map iframe, where Esc
+     * no longer reached this page. Everything outside the sheet's ancestry is
+     * made inert while it is open — except the backdrop, which must still
+     * take the click that closes it.
+     */
+    let inerted: HTMLElement[] = [];
+    const setOutsideInert = (on: boolean) => {
+      if (!on) {
+        inerted.forEach((el) => (el.inert = false));
+        inerted = [];
+        return;
+      }
+      let node: HTMLElement | null = sheet;
+      while (node && node !== document.body) {
+        const parent: HTMLElement | null = node.parentElement;
+        for (const sibling of Array.from(parent?.children ?? [])) {
+          if (
+            sibling === node ||
+            !(sibling instanceof HTMLElement) ||
+            sibling === backdrop ||
+            sibling.inert ||
+            sibling.tagName === 'SCRIPT' ||
+            sibling.tagName === 'STYLE'
+          )
+            continue;
+          sibling.inert = true;
+          inerted.push(sibling);
+        }
+        node = parent;
+      }
+    };
+
     const close = () => {
       if (!sheet.hasAttribute('data-sheet-open')) return;
       sheet.removeAttribute('data-sheet-open');
@@ -970,6 +1068,7 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
       if (backdrop) backdrop.hidden = true;
       document.documentElement.classList.remove('tour-sheet-lock');
       bar?.removeAttribute('data-sheet-hidden');
+      setOutsideInert(false);
       returnFocus?.focus();
     };
 
@@ -982,6 +1081,7 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
       if (backdrop) backdrop.hidden = false;
       document.documentElement.classList.add('tour-sheet-lock');
       bar?.setAttribute('data-sheet-hidden', '');
+      setOutsideInert(true);
       sheet.scrollTop = 0;
       // Focus the close button, not a field: focusing an input would raise
       // the phone keyboard before the reader has seen the form.
@@ -1066,6 +1166,58 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
 </script>
 
 <style>
+  /*
+   * The panel spans 99 implicit rows so it can stay sticky beside every
+   * section, and with a 2.5rem row gap the ~90 empty rows after the last
+   * section added ~3,600px of blank page above the footer. From the two-column
+   * breakpoint the rows have no gap; sections carry the same space as margin,
+   * which empty rows do not have.
+   */
+  @media (min-width: 640px) {
+    .tour-grid {
+      row-gap: 0;
+    }
+    .tour-grid > .tour-section {
+      margin-top: 2.5rem;
+    }
+  }
+
+  /* Reading measure for the tour description, whichever field it comes from
+     (the MDX body has no wrapper of its own). Tables and media keep the
+     column's width. */
+  #detail :global(:where(p, li)) {
+    max-width: 70ch;
+  }
+
+  /* Headings written inside the tour text ("Tour details", "Observations")
+     sit one step under the section headings, in the same heading colour as
+     the table titles, instead of competing with "Itinerary" and "Price". */
+  :is(#detail, #packages) :global(.prose :where(h2, h3)) {
+    font-size: 1.5rem;
+    line-height: 1.25;
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+  }
+
+  /* Inside the phone sheet the enquiry is the whole point: no "Close" toggle
+     competing with the sheet's own close button. */
+  .tour-sidebar[data-sheet-open] :global([data-tour-enquiry] > summary) {
+    display: none;
+  }
+
+  /* The info icon is 16px; its hit area is 44px without moving it. */
+  .tour-sidebar :global(.tour-price-info [tabindex]) {
+    position: relative;
+  }
+  .tour-sidebar :global(.tour-price-info [tabindex])::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
   .carousel-item {
     width: calc(100% - 2rem); /* Mobile: almost full width with some peek */
     view-timeline-name: --carousel-item;

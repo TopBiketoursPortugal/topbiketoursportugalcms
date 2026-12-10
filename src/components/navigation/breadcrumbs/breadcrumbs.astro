@@ -18,7 +18,7 @@ const { items } = Astro.props;
         {index < items.length - 1 ? (
           <a
             href={item.url}
-            class="hover:text-gray-900 hover:underline dark:hover:text-gray-200"
+            class="relative after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:text-gray-900 hover:underline dark:hover:text-gray-200"
           >
             {item.name}
           </a>

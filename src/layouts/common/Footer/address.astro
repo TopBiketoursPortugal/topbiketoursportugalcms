@@ -2,7 +2,6 @@
 import type { AddressSchema } from 'src/schemas/contact';
 import { t } from 'utils/i18n';
 import { stack } from 'src/components/building-blocks/stack/stack.style';
-import Stack from 'src/components/building-blocks/stack/stack.astro';
 import LinkButton from 'src/components/building-blocks/linkbutton/linkbutton.astro';
 import type { LanguageCodes } from 'src/schemas/language';
 
@@ -11,17 +10,20 @@ const language = (Astro.currentLocale ?? 'en') as LanguageCodes;
 const { address } = Astro.props;
 ---
 
+{/* One line per part of the address. It was a horizontal flex row with
+    <br> between the parts, which a flex row ignores, so the whole address
+    sat on one line and ran 29px off a phone screen. */}
 {address && (
-  <Stack layout="horizontal" spacing="small">
-    {address.street}
-    {address.number ? `, ${address.number}` : ''}
-    <br />
-    {address.postalCode}, {address.city}
-    <br />
-    {address.country}
-    <br />
-    {address.complement}
-    <br />
+  <address class="flex flex-col items-start gap-1 not-italic">
+    <span>
+      {address.street}
+      {address.number ? `, ${address.number}` : ''}
+    </span>
+    {address.postalCode || address.city ? (
+      <span>{[address.postalCode, address.city].filter(Boolean).join(', ')}</span>
+    ) : null}
+    {address.country ? <span>{address.country}</span> : null}
+    {address.complement ? <span>{address.complement}</span> : null}
     {address.map && (
       <LinkButton
         variant="default"
@@ -37,5 +39,5 @@ const { address } = Astro.props;
         {t('Button.Directions', language)}
       </LinkButton>
     )}
-  </Stack>
+  </address>
 )}

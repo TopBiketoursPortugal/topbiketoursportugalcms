@@ -6,11 +6,53 @@ import { t } from 'utils/i18n';
 import Prose from 'src/components/building-blocks/typography/prose.astro';
 import FormData from 'src/../data/forms.json';
 const language = (Astro.currentLocale ?? 'en') as LanguageCodes;
+import { cn } from 'utils/cn';
+import { getCollection } from 'astro:content';
+import { getPagePath } from 'utils/permalinks';
 type Props = {
   code?: string;
   title?: string;
+  /** Day tours lead with "Book now"; the enquiry then drops to an outline. */
+  secondary?: boolean;
+  /**
+   * Multi-day holidays have their own cancellation rules (on the terms page);
+   * the short list in the dialog describes day tours, so they get a pointer
+   * to the real terms instead of a summary that contradicts them.
+   */
+  multiDay?: boolean;
 };
-const { code, title } = Astro.props;
+const { code, title, secondary = false, multiDay = false } = Astro.props;
+
+const termsPage = (
+  await getCollection(
+    'pages',
+    (page) =>
+      page.data.language === language &&
+      /(^|\/)terms-and-conditions(\.mdx?)?$/.test(page.id)
+  )
+)[0];
+const termsHref = termsPage ? getPagePath(termsPage) : undefined;
+
+/*
+ * The next 24 months, named in the page language ("June 2027", "Juni 2027").
+ * Replaces `type="month"`, which Chrome on Android and desktop renders as an
+ * empty "--------- ----" until it is pressed, and which Safari on macOS shows
+ * as a plain text box. Generated at build time; the site rebuilds on every
+ * CMS save, so the list stays current.
+ */
+const monthFormat = new Intl.DateTimeFormat(language, {
+  month: 'long',
+  year: 'numeric'
+});
+const now = new Date();
+const months = Array.from({ length: 24 }, (_, i) => {
+  const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1));
+  const label = monthFormat.format(date);
+  return {
+    value: date.toISOString().slice(0, 7),
+    label: label.charAt(0).toLocaleUpperCase(language) + label.slice(1)
+  };
+});
 ---
 
 {/*
@@ -24,7 +66,14 @@ const { code, title } = Astro.props;
   on #tour-booking still reach a panel the reader can open in one press.
 */}
 <details class="tour-enquiry group w-full" name="tour-cta" data-tour-enquiry>
-  <summary class="bg-accent text-heading flex min-h-12 w-full cursor-pointer list-none items-center justify-center gap-2 rounded-md px-4 py-3 text-base font-semibold transition-[filter,box-shadow] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+  <summary
+    class={cn(
+      'flex min-h-12 w-full cursor-pointer list-none items-center justify-center gap-2 rounded-md px-4 py-3 text-base font-semibold transition-[filter,box-shadow,background-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden',
+      secondary
+        ? 'border-primary text-primary hover:bg-primary border bg-transparent hover:text-white dark:border-emerald-300 dark:text-emerald-300 dark:hover:bg-emerald-300 dark:hover:text-gray-900'
+        : 'bg-accent text-heading hover:brightness-105'
+    )}
+  >
     <i
       class="icon-[ph--envelope-simple] h-4 w-4 shrink-0"
       aria-hidden="true"
@@ -58,28 +107,41 @@ const { code, title } = Astro.props;
       placeholder={t('Tour.Form.EmailAddress.Placeholder', language)}
       label={t('Tour.Form.EmailAddress.Label', language)}
     />
+    {/* `tel` raises the number keypad (`phone` is not an input type, so it
+        fell back to text). Optional: email is how the office replies, and a
+        required phone number is a reason not to write at all. */}
     <FormField
       as="input"
       name="tel"
-      required
-      type="phone"
+      type="tel"
+      autocomplete="tel"
       placeholder={t('Tour.Form.Phone.Placeholder', language)}
       label={t('Tour.Form.Phone.Label', language)}
     />
     {/*
-      `type="month"`, not `type="date"`. Two reasons: the day input rendered
-      mm/dd/yyyy for an audience that is overwhelmingly German, Dutch, French,
-      Spanish and Portuguese, and an enquiry sent months ahead of a 13-day
-      holiday means "June 2027", not a specific Tuesday. The label was also
-      "Tour data" in all six locales — a typo for date, fixed in i18n.json.
+      A month, not a day: an enquiry sent months ahead of a multi-day holiday
+      means "June 2027", not a specific Tuesday — and the day picker rendered
+      mm/dd/yyyy for a mostly European audience. "Not sure yet" is a real
+      answer, so it is the first option rather than a blocked submit.
     */}
-    <FormField
-      as="input"
-      type="month"
-      name="tour-date"
-      required
-      label={t('Tour.Form.TourDate.Label', language)}
-    />
+    <div class="flex w-full flex-col">
+      <label
+        for="tour-date"
+        class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+      >
+        {t('Tour.Form.TourDate.Label', language)}
+      </label>
+      <select
+        id="tour-date"
+        name="tour-date"
+        class="mt-1 block min-h-11 w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+      >
+        <option value="">{t('Tour.Form.TourDate.Unsure', language)}</option>
+        {months.map((month) => (
+          <option value={month.value}>{month.label}</option>
+        ))}
+      </select>
+    </div>
     <FormField
       as="textarea"
       name="your-enquiry"
@@ -150,7 +212,7 @@ const { code, title } = Astro.props;
           type="button"
           data-terms-open
           aria-haspopup="dialog"
-          class="text-primary cursor-pointer underline underline-offset-2 hover:no-underline dark:text-emerald-300"
+          class="text-primary relative after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] cursor-pointer underline underline-offset-2 hover:no-underline dark:text-emerald-300"
         >
           {t('Tour.Form.Terms.LinkText', language)}
         </button>
@@ -210,7 +272,22 @@ const { code, title } = Astro.props;
     </button>
   </div>
 
-  <Prose markdown={t('Tour.Form.Terms.Modal.Body', language)} />
+  {multiDay ? (
+    <p>{t('Tour.Form.Terms.Modal.MultiDay', language)}</p>
+  ) : (
+    <Prose markdown={t('Tour.Form.Terms.Modal.Body', language)} />
+  )}
+  {termsHref ? (
+    <a
+      href={termsHref}
+      target="_blank"
+      rel="noopener"
+      class="text-primary mt-4 inline-flex min-h-11 items-center gap-2 font-medium underline underline-offset-2 dark:text-emerald-300"
+    >
+      {t('Tour.Form.Terms.Modal.Link', language)}
+      <i class="icon-[ph--arrow-square-out] h-4 w-4" aria-hidden="true"></i>
+    </a>
+  ) : null}
 
   <div class="mt-6 flex justify-end">
     <button
