@@ -200,6 +200,13 @@ const tourSchema = z.object({
     .optional()
     .nullable(),
   closestAirport: z.string().optional().nullable(),
+  // Day tours only. A visitor already in Porto decides in minutes on a phone,
+  // so when, how long and where to meet lead the page instead of sitting in
+  // the prose. All three are optional; an empty field prints nothing.
+  startTimes: z.array(z.string()).optional().nullable(),
+  durationHours: z.number().optional().nullable(),
+  meetingPoint: z.string().optional().nullable(),
+  hotelPickup: z.boolean().optional().nullable().default(false),
   isNewTour: z.boolean().optional().nullable().default(false)
 });
 

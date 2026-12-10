@@ -38,6 +38,8 @@ type Props = {
    * silently converted as though it were euros.
    */
   currency?: string;
+  /** Sign shown before the number but after any `≈`, e.g. `+` for add-ons. */
+  sign?: string;
   class?: string;
 };
 
@@ -45,6 +47,7 @@ const {
   amount,
   language,
   currency: sourceCurrency = CURRENCY_OF_RECORD,
+  sign = '',
   class: className
 } = Astro.props;
 
@@ -69,8 +72,8 @@ const authored = isSupportedCurrency(sourceCurrency)
           data-pagefind-ignore={isRecord ? undefined : 'all'}
         >
           {isRecord
-            ? formatMoney(amount, currency, language)
-            : `≈ ${formatMoney(
+            ? `${sign}${formatMoney(amount, currency, language)}`
+            : `≈ ${sign}${formatMoney(
                 convertFromEur(amount, currency, rates),
                 currency,
                 language
@@ -83,5 +86,5 @@ const authored = isSupportedCurrency(sourceCurrency)
   /* Not authored in euros, so not ours to convert: shown as written, with
        no `price-amount` class, which keeps it visible in every switcher
        state. */
-  <span class={cn('price', className)}>{authored}</span>
+  <span class={cn('price', className)}>{sign}{authored}</span>
 )}

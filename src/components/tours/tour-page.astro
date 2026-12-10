@@ -29,6 +29,7 @@ import { getTourPath } from 'utils/permalinks';
 import DifficultyScale from './difficulty-scale.astro';
 import Price from 'src/components/building-blocks/price/price.astro';
 import { getApproximationNote } from 'utils/currency';
+import { parseItinerary, totalItineraryDistance } from 'utils/itinerary';
 
 type Props = { tour: InferEntrySchema<'tours'> } & VisuallyEditable;
 
@@ -78,19 +79,24 @@ const pricingTables = [
     title: packagesTitle,
     defaultTitle: t('Tour.Section.Packages.Included', language),
     packages,
-    variant: 'pricing' as const
+    variant: 'pricing' as const,
+    collapsed: false
   },
   {
     title: packages2Title,
     defaultTitle: t('Tour.Section.Packages.Seasons', language),
     packages: packages2 ?? [],
-    variant: 'matrix' as const
+    variant: 'matrix' as const,
+    collapsed: false
   },
   {
     title: packages3Title,
     defaultTitle: t('Tour.Section.Packages.Addons', language),
     packages: packages3 ?? [],
-    variant: 'matrix' as const
+    variant: 'matrix' as const,
+    // Add-ons answer "what else could I buy", not "what does it cost" — they
+    // stay one press away instead of doubling the length of the price section.
+    collapsed: true
   }
 ].filter((table) => (table.packages?.length ?? 0) > 0);
 
@@ -109,7 +115,31 @@ const testimonials = (
   )) ?? []
 ).map(MapTestimonialToReview);
 
-const reviews = initialReviews.concat(testimonials);
+// Newest first: a 2016 review leading the carousel says less about the
+// tour as it runs today than last season's.
+const byNewest = <T extends { publishDate?: Date }>(a: T, b: T) =>
+  (b.publishDate?.getTime() ?? 0) - (a.publishDate?.getTime() ?? 0);
+const reviews = initialReviews.concat(testimonials).sort(byNewest);
+
+/*
+ * A tour with no reviews of its own used to say "No reviews until now." under
+ * a Reviews tab — on a site holding 168 sourced TripAdvisor reviews. It now
+ * shows the most recent ones from other tours, labelled as such, so the proof
+ * is honest about what it is.
+ */
+const otherReviews =
+  reviews.length > 0
+    ? []
+    : (
+        (await getCollection(
+          'testimonials',
+          (entry) => entry.data.language === language && entry.data.score >= 5
+        )) ?? []
+      )
+        .map(MapTestimonialToReview)
+        .sort(byNewest)
+        .slice(0, 6);
+const carouselReviews = reviews.length > 0 ? reviews : otherReviews;
 
 const { average, count } = getAggregatedReviews(reviews);
 const minPrice =
@@ -163,7 +193,29 @@ const styleLabel =
 const subTitle = tour.subTitle?.trim() ?? '';
 const hasSubtitle = subTitle.length > 3 && !/^\d+$/.test(subTitle);
 
-const enableFaqs = true;
+/*
+ * One distance for the whole page. The facts strip printed the CMS `distance`
+ * field (270 km on the Douro) while the itinerary added its days up to 278 km
+ * a screen further down. When the itinerary carries per-day distances, its sum
+ * is the figure both places use.
+ */
+const itineraryTotal = totalItineraryDistance(parseItinerary(itinerary));
+const totalDistance = itineraryTotal > 0 ? itineraryTotal : (tour.distance ?? 0);
+
+// Day-tour facts: when, how long, where. See the day-tour fields in the schema.
+const startTimes = (tour.startTimes ?? []).filter(Boolean);
+const durationHours = tour.durationHours ?? 0;
+
+/*
+ * Multi-day tours fall back to the shared FAQ set when they have none of their
+ * own. Day tours do not: the shared set is about airport pickups and hotel
+ * transfers, which reads as wrong on a three-hour ride from our door.
+ */
+const enableFaqs = isMultiDay || (faqs?.length ?? 0) > 0;
+
+// Day tours: the bar's primary action books directly when a booking link
+// exists. A buyer deciding in minutes should not be routed to a 24-hour reply.
+const directBookingHref = !isMultiDay ? (feature?.bokunLink ?? null) : null;
 const cards_per_row = 3;
 const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_row}`;
 // mapa, itenerario, preço
@@ -228,7 +280,7 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
     class="tour-tabs sticky top-17 z-40 min-w-0 overflow-x-auto bg-white md:top-34.25 dark:bg-slate-950"
   >
     <Tabs>
-      <TabItem href="#detail" text={t('Tour.Tab.Details', language)} selected />
+      <TabItem href="#detail" text={t('Tour.Tab.Details', language)} />
       {mapUrl.length > 0 ? (
         <TabItem href="#map" text={t('Tour.Tab.Map', language)} />
       ) : null}
@@ -267,11 +319,26 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
   <section
     id="tour-booking"
     aria-label={t('Tour.Sidebar.Label', language)}
-    class="tour-sidebar intersect:opacity-100 intersect-once z-40 order-last mx-auto flex w-full shrink flex-col items-start justify-start gap-4 rounded-lg bg-white p-4 shadow-lg sm:sticky sm:top-36 sm:order-none sm:col-start-2 sm:row-span-[99] sm:row-start-1 sm:-mt-24 sm:self-start dark:bg-gray-800"
+    class="tour-sidebar intersect:opacity-100 intersect-once z-40 order-last mx-auto flex w-full shrink flex-col items-start justify-start gap-4 rounded-lg bg-white p-4 shadow-lg sm:sticky sm:top-36 sm:order-none sm:col-start-2 sm:row-span-[99] sm:row-start-1 sm:-mt-24 sm:max-h-[calc(100dvh-10rem)] sm:self-start sm:overflow-y-auto sm:overscroll-contain dark:bg-gray-800"
+    data-tour-sheet
+    tabindex="-1"
   >
+    {/* Phone only: the panel opens as a bottom sheet over the reader's place
+        on the page instead of scrolling them 12,000px down to it. */}
+    <div class="tour-sheet-head hidden w-full items-center justify-between gap-4">
+      <span class="font-heading text-lg font-bold">{tour.title}</span>
+      <button
+        type="button"
+        data-tour-sheet-close
+        aria-label={t('Tour.Sheet.Close', language)}
+        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+      >
+        <i class="icon-[ph--x] h-5 w-5" aria-hidden="true"></i>
+      </button>
+    </div>
     {minPrice > 0 || minPromoPrice > 0 ? (
       <div class="relative flex w-full flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span class="text-sm text-gray-500 dark:text-gray-400">
+        <span class="text-sm text-gray-600 dark:text-gray-300">
           {t('Tour.Form.FromPrice', language)}
         </span>
         {minPrice > 0 ? (
@@ -313,21 +380,11 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
           src/styles/currency.css), so it only speaks when a converted figure
           is actually on screen.
         */}
-        <p class="currency-note w-full text-xs text-gray-500 dark:text-gray-400">
+        <p class="currency-note w-full text-sm text-gray-600 dark:text-gray-300">
           {currencyNote}
         </p>
       </div>
     ) : null}
-
-    {/* The page already promises a 24h reply, 9,000px further down. It belongs
-        at the point where the visitor is deciding whether to commit. */}
-    <p class="flex w-full items-start gap-2 text-sm text-gray-600 dark:text-gray-300">
-      <i
-        class="icon-[ph--shield-check-light] mt-0.5 h-4 w-4 shrink-0"
-        aria-hidden="true"
-      ></i>
-      {t('Tour.Sidebar.Reassurance', language)}
-    </p>
 
     {minPrice > 0 || minPromoPrice > 0 ? <Separator /> : null}
 
@@ -345,46 +402,93 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
           <Rating rating={average} class="text-orange-500" />
           <span class="text-neutral-700 tabular-nums dark:text-neutral-300">
             {average.toFixed(1)} · {count}{' '}
-            {t('Tour.Info.Reviews.Unit', language)}
+            {t(
+              count === 1 ? 'Tour.Info.Reviews.UnitOne' : 'Tour.Info.Reviews.Unit',
+              language
+            )}
           </span>
         </div>
       ) : null
     }
     <div>
       <ul class="center grid grid-cols-1 items-center justify-center gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {durationDays > 0 ? (
+        {!isMultiDay && startTimes.length > 0 ? (
           <li class="flex items-center gap-3">
-            <i
-              class="icon-[ph--clock-countdown-light] h-5 w-5"
-              aria-hidden="true"
-            />
-            {durationDays} {t(dayUnit, language)}
-            {isMultiDay && durationDays > 1 ? (
-              <>
-                {' / '}
-                {durationDays - 1} {t(nightUnit, language)}
-              </>
-            ) : null}
+            <i class="icon-[ph--clock-light] h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>
+              {t('Tour.Info.StartTimes.Label', language)}{' '}
+              <strong class="font-semibold tabular-nums">
+                {startTimes.join(` ${t('Tour.Info.StartTimes.Or', language)} `)}
+              </strong>
+            </span>
           </li>
         ) : null}
-        {(tour.groupSize?.min ?? 0) + (tour.groupSize?.max ?? 0) > 0 ? (
+        {!isMultiDay && durationHours > 0 ? (
           <li class="flex items-center gap-3">
             <i
-              class="icon-[ph--users-three-light] h-5 w-5"
+              class="icon-[ph--clock-countdown-light] h-5 w-5 shrink-0"
               aria-hidden="true"
             />
-            {t('Tour.Info.Group.Label', language)} : {tour.groupSize?.min ?? 0}-
-            {tour.groupSize?.max ?? 0}
-            {t('Tour.Info.Group.Unit', language)}
+            <span class="tabular-nums">
+              {durationHours} {t('Tour.Info.DurationHours.Unit', language)}
+            </span>
+          </li>
+        ) : durationDays > 0 ? (
+          <li class="flex items-center gap-3">
+            <i
+              class="icon-[ph--clock-countdown-light] h-5 w-5 shrink-0"
+              aria-hidden="true"
+            />
+            <span class="tabular-nums">
+              {durationDays} {t(dayUnit, language)}
+              {isMultiDay && durationDays > 1 ? (
+                <>
+                  {' / '}
+                  {durationDays - 1} {t(nightUnit, language)}
+                </>
+              ) : null}
+            </span>
           </li>
         ) : null}
-        {tour.distance ? (
+        {!isMultiDay && tour.meetingPoint ? (
+          <li class="flex items-center gap-3">
+            <i class="icon-[ph--map-pin-light] h-5 w-5 shrink-0" aria-hidden="true" />
+            <a
+              class="text-primary underline underline-offset-2 dark:text-emerald-300"
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(tour.meetingPoint)}`}
+              target="_blank"
+              rel="noopener"
+            >
+              {t('Tour.Info.MeetingPoint.Label', language)}: {tour.meetingPoint}
+            </a>
+          </li>
+        ) : !isMultiDay && tour.hotelPickup ? (
+          <li class="flex items-center gap-3">
+            <i class="icon-[ph--van-light] h-5 w-5 shrink-0" aria-hidden="true" />
+            {t('Tour.Info.Pickup', language)}
+          </li>
+        ) : null}
+        {totalDistance > 0 ? (
           <li class="flex items-center gap-3">
             <i
-              class="icon-[ph--map-trifold-light] h-5 w-5"
+              class="icon-[ph--map-trifold-light] h-5 w-5 shrink-0"
               aria-hidden="true"
             />
-            {t('Tour.Info.Distance.Label', language)}: {tour.distance} km
+            <span class="tabular-nums">
+              {t('Tour.Info.Distance.Label', language)}: {totalDistance} km
+            </span>
+          </li>
+        ) : null}
+        {tour.elevationGain ? (
+          <li class="flex items-center gap-3">
+            <i
+              class="icon-[ph--mountains-light] h-5 w-5 shrink-0"
+              aria-hidden="true"
+            />
+            <span class="tabular-nums">
+              {t('Tour.Info.Elevation.Label', language)}:{' '}
+              {tour.elevationGain.toLocaleString(language)} m
+            </span>
           </li>
         ) : null}
         {
@@ -393,17 +497,10 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
              names it. */
           tour.difficulty ? (
             <li class="flex items-center gap-3">
-              {tour.tourtype !== 'PackageTour' ? (
-                <i
-                  class="icon-[ph--person-simple-walk-light] h-5 w-5 shrink-0"
-                  aria-hidden="true"
-                />
-              ) : (
-                <i
-                  class="icon-[ph--person-simple-bike-light] h-5 w-5 shrink-0"
-                  aria-hidden="true"
-                />
-              )}
+              <i
+                class="icon-[ph--person-simple-bike-light] h-5 w-5 shrink-0"
+                aria-hidden="true"
+              />
               <DifficultyScale
                 value={tour.difficulty}
                 language={language}
@@ -421,21 +518,39 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
             {styleLabel}
           </li>
         ) : null}
-        <li class="flex items-center gap-3">
-          <i class="icon-[ph--airplane-light] h-5 w-5" aria-hidden="true"></i>
-          {t('Tour.Info.ClosestAirport.Label', language)}:{' '}
-          {tour.closestAirport ?? 'Aeroporto Sá Carneiro'}
-        </li>
-        {tour.minAge ? (
+        {(tour.groupSize?.min ?? 0) + (tour.groupSize?.max ?? 0) > 0 ? (
           <li class="flex items-center gap-3">
-            <i class="icon-[ph--user-light] h-5 w-5" aria-hidden="true" />
+            <i
+              class="icon-[ph--users-three-light] h-5 w-5 shrink-0"
+              aria-hidden="true"
+            />
+            <span class="tabular-nums">
+              {t('Tour.Info.Group.Label', language)}:{' '}
+              {tour.groupSize?.min ?? 0}–{tour.groupSize?.max ?? 0}{' '}
+              {t('Tour.Info.Group.Unit', language)}
+            </span>
+          </li>
+        ) : null}
+        {/* No default airport: "Aeroporto Sá Carneiro" was printed on every
+            tour missing the field, Lisbon and Algarve trips included. */}
+        {isMultiDay && tour.closestAirport ? (
+          <li class="flex items-center gap-3">
+            <i class="icon-[ph--airplane-light] h-5 w-5 shrink-0" aria-hidden="true"></i>
+            {t('Tour.Info.ClosestAirport.Label', language)}: {tour.closestAirport}
+          </li>
+        ) : null}
+        {/* "Min Age: 1" is the CMS saying "no minimum"; it is not a fact
+            worth a line in the strip. */}
+        {(tour.minAge ?? 0) > 1 ? (
+          <li class="flex items-center gap-3">
+            <i class="icon-[ph--user-light] h-5 w-5 shrink-0" aria-hidden="true" />
             {t('Tour.Info.MinAge.Label', language)}: {tour.minAge}
           </li>
         ) : null}
       </ul>
     </div>
     <Separator />
-    <Prose markdown={tour.content ?? ''} />
+    <Prose markdown={tour.content ?? ''} class="max-w-[70ch]" />
     <slot />
   </section>
   {mapUrl.length > 0 ? (
@@ -446,7 +561,7 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
       <Heading as="h2">{t('Tour.Section.Map.Title', language)}</Heading>
       <div class="w-full select-none">
         <iframe
-          title="tour"
+          title={`${tour.title} – ${t('Tour.Section.Map.Title', language)}`}
           src={mapUrl}
           width="100%"
           height="480"
@@ -474,30 +589,45 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
       <Heading as="h2">{t('Tour.Section.Packages.Title', language)}</Heading>
 
       <div class="col-span-full flex min-w-0 flex-col gap-12">
-        {pricingTables.map((table) => (
-          <div class="col-span-full">
-            <Heading as="h3" class="mb-6">
-              {table.title || table.defaultTitle}
-            </Heading>
-            <TourPricing
-              language={language}
-              packages={table.packages}
-              tour={tour}
-              variant={table.variant}
-            />
-            {table.variant === 'pricing' ? (
-              <div class="mt-6 flex justify-center">
-                <div class="w-full max-w-xs">
-                  <TourBookNow
-                    tour={tour}
-                    language={language}
-                    variant="inline"
-                  />
-                </div>
+        {pricingTables.map((table) => {
+          const heading = table.title || table.defaultTitle;
+          return table.collapsed ? (
+            <details class="tour-extras group col-span-full">
+              <summary class="text-primary flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-lg border border-gray-200 px-4 py-3 font-semibold dark:border-gray-700 dark:text-emerald-300 [&::-webkit-details-marker]:hidden">
+                <i
+                  class="icon-[ph--plus-circle] h-5 w-5 shrink-0 transition-transform group-open:rotate-45"
+                  aria-hidden="true"
+                />
+                {table.title || t('Tour.Pricing.ShowExtras', language)}
+              </summary>
+              <div class="mt-4">
+                <TourPricing
+                  language={language}
+                  packages={table.packages}
+                  tour={tour}
+                  variant={table.variant}
+                  label={heading}
+                />
               </div>
-            ) : null}
-          </div>
-        ))}
+            </details>
+          ) : (
+            <div class="col-span-full">
+              <Heading
+                as="h3"
+                class="mb-4 text-xl text-gray-900 md:text-2xl lg:text-2xl dark:text-white"
+              >
+                {heading}
+              </Heading>
+              <TourPricing
+                language={language}
+                packages={table.packages}
+                tour={tour}
+                variant={table.variant}
+                label={heading}
+              />
+            </div>
+          );
+        })}
 
         <Prose markdown={tour.afterPricing ?? ''} class="col-span-full mt-8" />
       </div>
@@ -525,7 +655,12 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
     class="tour-section intersect:opacity-100 intersect-once flex min-w-0 scroll-mt-[30px] flex-col gap-8 sm:col-start-1 sm:col-end-2 md:scroll-mt-[90px]"
   >
     <Heading as="h2">{t('Tour.Section.Reviews.Title', language)}</Heading>
-    {reviews.length > 0 ? (
+    {reviews.length === 0 && otherReviews.length > 0 ? (
+      <p class="text-gray-700 dark:text-gray-300">
+        {t('Tour.Section.Reviews.Others', language)}
+      </p>
+    ) : null}
+    {carouselReviews.length > 0 ? (
       <div
         class="reviews-carousel-container relative max-w-full"
         style="box-sizing: border-box;"
@@ -547,7 +682,7 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
           class="scroll-container flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-6"
           style={{ '--desktop-slide-width': `calc(${slideWidthRaw})` }}
         >
-          {reviews.map((review) => (
+          {carouselReviews.map((review) => (
             <div class="carousel-item shrink-0 snap-start first:pl-4 last:pr-4 sm:first:pl-0 sm:last:pr-0">
               {/* No tour name here — every review on this page is about
                     this tour, so printing it on each card is noise. Date and
@@ -617,14 +752,35 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
         {tour.title}
       </span>
     )}
-    <a
-      href="#tour-booking"
-      data-tour-mobile-enquire
-      class="bg-accent shrink-0 rounded-md px-5 py-3 text-sm font-semibold text-white"
-    >
-      {t('Tour.Sidebar.OpenForm', language)}
-    </a>
+    <div class="flex shrink-0 items-center gap-2">
+      {directBookingHref ? (
+        <>
+          <a
+            href="#tour-booking"
+            data-tour-mobile-enquire
+            class="text-primary flex min-h-11 items-center rounded-md px-3 text-sm font-semibold dark:text-emerald-300"
+          >
+            {t('Tour.Sidebar.OpenForm', language)}
+          </a>
+          <a
+            href={directBookingHref}
+            class="bg-accent text-heading flex min-h-11 items-center rounded-md px-5 text-sm font-semibold"
+          >
+            {t('Tour.Form.Button.Text', language)}
+          </a>
+        </>
+      ) : (
+        <a
+          href="#tour-booking"
+          data-tour-mobile-enquire
+          class="bg-accent text-heading flex min-h-11 items-center rounded-md px-5 text-sm font-semibold"
+        >
+          {t('Tour.Sidebar.OpenForm', language)}
+        </a>
+      )}
+    </div>
   </div>
+  <div data-tour-sheet-backdrop class="tour-sheet-backdrop" hidden></div>
 
   <TourProductSchema
     name={tour.title}
@@ -697,14 +853,12 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
   /*
    * Section scroll-spy.
    *
-   * Was a `scroll` listener that called getBoundingClientRect() on every
-   * section on every event — a full layout read per frame on a page that is
-   * 14,000px long. An IntersectionObserver with a top root-margin gives the
-   * same answer from the compositor, for free.
-   *
-   * rootMargin's top offset matches the sticky header + tabs strip, so a
-   * section counts as current the moment it clears them rather than when it
-   * touches the top of the window.
+   * The active band starts where the sticky header and tab strip end, measured
+   * rather than hard-coded: it used to be a fixed 160px while the stuck chrome
+   * is ~190px on desktop, so a section counted as current while its heading
+   * was still hidden behind the tabs and every tab lit up one section early.
+   * The current tab is exposed with aria-current, not aria-selected — these
+   * are links in a nav, not a tablist.
    */
   let scrollspyObserver: IntersectionObserver | null = null;
 
@@ -724,20 +878,23 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
     const visible = new Set<string>();
 
     const paint = () => {
-      // The topmost section still intersecting wins, so scrolling up and down
-      // through a boundary is symmetrical.
-      const currentId =
-        sections.find((section) => visible.has(section.id))?.id ?? '';
-      if (!currentId) return;
-
+      // The last section in the band whose top has reached mid-screen wins.
+      // "First visible" lit FAQs while Reviews was on screen, because the
+      // page cannot scroll far enough for the last section to reach the top.
+      const midline = window.innerHeight * 0.5;
+      const inBand = sections.filter((section) => visible.has(section.id));
+      const current =
+        inBand.filter((s) => s.getBoundingClientRect().top <= midline).at(-1) ??
+        inBand[0];
+      const currentId = current?.id ?? '';
       tabs.forEach((tab) => {
-        const isCurrent = tab.getAttribute('href') === `#${currentId}`;
+        const isCurrent =
+          !!currentId && tab.getAttribute('href') === `#${currentId}`;
         tab.classList.toggle('is-current', isCurrent);
-        tab.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+        if (isCurrent) tab.setAttribute('aria-current', 'location');
+        else tab.removeAttribute('aria-current');
 
         if (!isCurrent) return;
-
-        // Keep the active tab in view in the horizontally scrolling strip.
         const tabRect = tab.getBoundingClientRect();
         const containerRect = tabsContainer.getBoundingClientRect();
         if (
@@ -752,6 +909,11 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
       });
     };
 
+    const stuckTop =
+      (parseFloat(getComputedStyle(tabsContainer).top) || 0) +
+      tabsContainer.offsetHeight +
+      16;
+
     scrollspyObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -760,7 +922,7 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
         });
         paint();
       },
-      { rootMargin: '-160px 0px -55% 0px', threshold: 0 }
+      { rootMargin: `-${Math.round(stuckTop)}px 0px -50% 0px`, threshold: 0 }
     );
 
     sections.forEach((section) => scrollspyObserver?.observe(section));
@@ -776,39 +938,121 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
   };
 
   /*
-   * Mobile booking bar. It rises into view once the hero has cleared, so it
-   * never covers the title, and it is the only call to action on a page that
-   * otherwise carries none for its last 12,000px on a phone.
+   * Booking panel on a phone.
+   *
+   * The Enquire button used to be a link to #tour-booking, which sits below
+   * the reviews and related tours: one press scrolled ~12,700px and lost the
+   * reader's place, and the fixed bar then covered the form. On a phone the
+   * panel now opens as a bottom sheet over the current scroll position; on
+   * larger screens the links still go to the sticky sidebar. Without
+   * JavaScript the link behaves as it always did.
+   */
+  const phone = window.matchMedia('(max-width: 639px)');
+
+  const initBookingSheet = () => {
+    const sheet = document.querySelector<HTMLElement>('[data-tour-sheet]');
+    const backdrop = document.querySelector<HTMLElement>(
+      '[data-tour-sheet-backdrop]'
+    );
+    const bar = document.querySelector<HTMLElement>('[data-tour-mobile-cta]');
+    if (!sheet || sheet.dataset.sheetInit) return;
+    sheet.dataset.sheetInit = 'true';
+
+    let returnFocus: HTMLElement | null = null;
+    const enquiry = () =>
+      sheet.querySelector<HTMLDetailsElement>('[data-tour-enquiry]');
+
+    const close = () => {
+      if (!sheet.hasAttribute('data-sheet-open')) return;
+      sheet.removeAttribute('data-sheet-open');
+      sheet.removeAttribute('role');
+      sheet.removeAttribute('aria-modal');
+      if (backdrop) backdrop.hidden = true;
+      document.documentElement.classList.remove('tour-sheet-lock');
+      bar?.removeAttribute('data-sheet-hidden');
+      returnFocus?.focus();
+    };
+
+    const open = (trigger: HTMLElement) => {
+      returnFocus = trigger;
+      enquiry()?.setAttribute('open', '');
+      sheet.setAttribute('data-sheet-open', '');
+      sheet.setAttribute('role', 'dialog');
+      sheet.setAttribute('aria-modal', 'true');
+      if (backdrop) backdrop.hidden = false;
+      document.documentElement.classList.add('tour-sheet-lock');
+      bar?.setAttribute('data-sheet-hidden', '');
+      sheet.scrollTop = 0;
+      // Focus the close button, not a field: focusing an input would raise
+      // the phone keyboard before the reader has seen the form.
+      sheet
+        .querySelector<HTMLElement>('[data-tour-sheet-close]')
+        ?.focus({ preventScroll: true });
+    };
+
+    document
+      .querySelectorAll<HTMLAnchorElement>(
+        '[data-tour-mobile-enquire], [data-open-enquiry]'
+      )
+      .forEach((link) => {
+        link.addEventListener('click', (event) => {
+          if (phone.matches) {
+            event.preventDefault();
+            open(link);
+            return;
+          }
+          // Larger screens: the panel is the sticky sidebar, already on
+          // screen. Following the #tour-booking anchor would scroll to the
+          // sidebar's grid row at the top of the page, so open it in place.
+          event.preventDefault();
+          enquiry()?.setAttribute('open', '');
+          sheet
+            .querySelector<HTMLElement>('#tour-booking-enquiry-form input:not([type="hidden"])')
+            ?.focus({ preventScroll: true });
+        });
+      });
+
+    sheet
+      .querySelector<HTMLButtonElement>('[data-tour-sheet-close]')
+      ?.addEventListener('click', close);
+    backdrop?.addEventListener('click', close);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') close();
+    });
+    phone.addEventListener('change', close);
+    document.addEventListener('astro:before-swap', close, { once: true });
+  };
+
+  /*
+   * Mobile booking bar. It rises once the hero has cleared, and steps aside
+   * while the booking panel itself is on screen — it used to sit on top of
+   * the form it was pointing at.
    */
   const initMobileCta = () => {
     const bar = document.querySelector<HTMLElement>('[data-tour-mobile-cta]');
     const header = document.querySelector<HTMLElement>('[data-tour-hero]');
+    const panel = document.querySelector<HTMLElement>('#tour-booking');
     if (!bar || !header) return;
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        bar.toggleAttribute('data-visible', !entry.isIntersecting);
-      },
-      { threshold: 0 }
-    );
-    observer.observe(header);
+    let heroVisible = true;
+    let panelVisible = false;
+    const update = () =>
+      bar.toggleAttribute('data-visible', !heroVisible && !panelVisible);
 
-    bar
-      .querySelector<HTMLAnchorElement>('[data-tour-mobile-enquire]')
-      ?.addEventListener('click', () => {
-        // Open the collapsed enquiry panel the link is scrolling to, so the
-        // press lands on a form rather than on another button.
-        document
-          .querySelector<HTMLDetailsElement>('[data-tour-enquiry]')
-          ?.setAttribute('open', '');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.target === header) heroVisible = entry.isIntersecting;
+        if (entry.target === panel) panelVisible = entry.isIntersecting;
       });
+      update();
+    });
+    observer.observe(header);
+    if (panel) observer.observe(panel);
 
     document.addEventListener(
       'astro:before-swap',
       () => observer.disconnect(),
-      {
-        once: true
-      }
+      { once: true }
     );
   };
 
@@ -816,6 +1060,7 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
   document.addEventListener('astro:page-load', () => {
     initCarousel();
     initScrollspy();
+    initBookingSheet();
     initMobileCta();
   });
 </script>
@@ -831,18 +1076,20 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
     animation-range: entry 25% contain 25% exit 25% exit 75%; /* Refined range */
   }
 
+  /* Edge cards used to fade to half opacity — the site's best evidence,
+     greyed out. They now only recede slightly. */
   @keyframes scale-up {
     from {
-      opacity: 0.5;
-      transform: scale(0.9);
+      opacity: 0.8;
+      transform: scale(0.96);
     }
     50% {
       opacity: 1;
       transform: scale(1);
     }
     to {
-      opacity: 0.5;
-      transform: scale(0.9);
+      opacity: 0.8;
+      transform: scale(0.96);
     }
   }
 
@@ -925,9 +1172,54 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
     box-shadow: 0 -6px 24px rgb(15 35 25 / 0.14);
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
-  .tour-mobile-cta[data-visible] {
+  .tour-mobile-cta[data-visible]:not([data-sheet-hidden]) {
     transform: none;
     visibility: visible;
+  }
+
+  /* Bottom sheet (phone only). The panel is the same element as the desktop
+     sidebar; on a phone it detaches over the page instead of sending the
+     reader to the foot of it. */
+  @media (max-width: 639px) {
+    .tour-sidebar[data-sheet-open] {
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 60;
+      max-height: 90dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: 0;
+      border-radius: 1rem 1rem 0 0;
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      box-shadow: 0 -12px 40px rgb(15 35 25 / 0.25);
+    }
+    .tour-sidebar[data-sheet-open] .tour-sheet-head {
+      display: flex;
+    }
+    .tour-sheet-backdrop:not([hidden]) {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgb(17 24 39 / 0.55);
+    }
+    :global(html.tour-sheet-lock) {
+      overflow: hidden;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 639px) {
+    .tour-sidebar[data-sheet-open] {
+      animation: sheet-up var(--reveal-duration-slow) var(--reveal-ease) both;
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(24px);
+      opacity: 0.6;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
     .tour-mobile-cta {

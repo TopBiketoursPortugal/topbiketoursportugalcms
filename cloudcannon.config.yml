@@ -533,6 +533,35 @@ collections_config:
       closestAirport:
         type: text
         cascade: true
+      startTimes:
+        type: multiselect
+        options:
+          allow_create: true
+          values: []
+        comment: >-
+          Day tours only. Departure times as 24-hour clock, one per entry
+          (e.g. 10:00 and 14:30). Shown at the top of the tour page.
+        cascade: true
+      durationHours:
+        type: number
+        options:
+          min: 1
+          max: 14
+          step: 0.5
+        comment: >-
+          Day tours only. Length of the ride in hours. Leave empty when it
+          varies (e.g. half day); the page then shows "1 day".
+        cascade: true
+      meetingPoint:
+        type: text
+        comment: >-
+          Day tours only. Where riders meet, as a street address (e.g. Rua Dom
+          João IV 385, Porto). Leave empty for hotel-pickup tours.
+        cascade: true
+      hotelPickup:
+        type: checkbox
+        comment: Day tours only. Tick when we collect riders from their hotel.
+        cascade: true
       isNewTour:
         type: checkbox
         comment:

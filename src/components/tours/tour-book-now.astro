@@ -5,6 +5,7 @@ import TourForm from './tour-form.astro';
 import { t } from 'utils/i18n';
 import type { InferEntrySchema } from 'astro:content';
 import type { LanguageCodes } from 'src/schemas/language';
+import type { PackageStyle } from 'utils/package-style';
 
 /**
  * Tour "Book Now" call-to-action. WeTravel takes priority, then the
@@ -21,12 +22,37 @@ type Props = {
   language: LanguageCodes;
   variant?: 'panel' | 'inline' | 'column';
   buttonClass?: string;
+  /**
+   * 'column' only: the style of the pricing package this button sits under.
+   * A known style books exactly that trip. When the tour has no WeTravel trip
+   * for that style, the button becomes an enquiry instead of quietly opening
+   * the other style's checkout.
+   */
+  packageStyle?: PackageStyle;
 };
 
-const { tour, language, variant = 'panel', buttonClass } = Astro.props;
+const {
+  tour,
+  language,
+  variant = 'panel',
+  buttonClass,
+  packageStyle = 'unknown'
+} = Astro.props;
 const { wetravel, feature } = tour;
 const hasWetravel = !!(wetravel?.guidedUuid || wetravel?.selfGuidedUuid);
 const bookLabel = t('Tour.Form.Button.Text', language);
+const styleLabel = t('Tour.Booking.StyleLabel', language);
+
+const pinnedMode =
+  variant === 'column' && packageStyle !== 'unknown' ? packageStyle : undefined;
+const pinnedUuid =
+  pinnedMode === 'self'
+    ? wetravel?.selfGuidedUuid
+    : pinnedMode === 'guided'
+      ? wetravel?.guidedUuid
+      : undefined;
+// A package whose own trip is not on WeTravel must not borrow the other one.
+const pinnedWithoutTrip = hasWetravel && !!pinnedMode && !pinnedUuid;
 
 // Secondary treatment for the sidebar's booking button, so it reads as the
 // alternative to the accent-coloured enquiry action above it rather than as a
@@ -46,6 +72,15 @@ const secondaryButtonClass =
    */
   <div class="flex w-full flex-col gap-3">
     <TourForm code={tour.code} title={tour.title} />
+    {/* "No payment now" describes the enquiry, so it sits under the enquiry
+        button and above Book now — which does take payment. */}
+    <p class="-mt-1 flex w-full items-start gap-2 text-sm text-gray-600 dark:text-gray-300">
+      <i
+        class="icon-[ph--shield-check-light] mt-0.5 h-4 w-4 shrink-0"
+        aria-hidden="true"
+      ></i>
+      {t('Tour.Sidebar.Reassurance', language)}
+    </p>
     {hasWetravel ? (
       <WeTravelBooking
         guidedUuid={wetravel?.guidedUuid}
@@ -54,6 +89,7 @@ const secondaryButtonClass =
         label={bookLabel}
         guidedLabel={t('Tour.Booking.Guided', language)}
         selfGuidedLabel={t('Tour.Booking.SelfGuided', language)}
+        groupLabel={styleLabel}
         buttonClass={buttonClass ?? secondaryButtonClass}
       />
     ) : feature?.bokunLink ? (
@@ -67,6 +103,16 @@ const secondaryButtonClass =
       </Linkbutton>
     ) : null}
   </div>
+) : pinnedWithoutTrip ? (
+  <Linkbutton
+    href="#tour-booking"
+    title={t('Tour.Pricing.EnquireInstead', language)}
+    stretch={variant !== 'column'}
+    class={buttonClass}
+    data-open-enquiry
+  >
+    {t('Tour.Pricing.EnquireInstead', language)}
+  </Linkbutton>
 ) : hasWetravel ? (
   <WeTravelBooking
     guidedUuid={wetravel?.guidedUuid}
@@ -75,7 +121,9 @@ const secondaryButtonClass =
     label={bookLabel}
     guidedLabel={t('Tour.Booking.Guided', language)}
     selfGuidedLabel={t('Tour.Booking.SelfGuided', language)}
+    groupLabel={styleLabel}
     buttonClass={buttonClass}
+    mode={pinnedMode}
   />
 ) : feature?.bokunLink ? (
   <Linkbutton
@@ -92,6 +140,7 @@ const secondaryButtonClass =
     title={bookLabel}
     stretch={variant !== 'column'}
     class={buttonClass}
+    data-open-enquiry
   >
     {bookLabel}
   </Linkbutton>

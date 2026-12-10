@@ -9,6 +9,11 @@ import WeTravelButton from 'src/components/page-sections/wetravel-button/wetrave
  * Guided/Self-guided toggle swaps which pre-rendered button is visible — each
  * button keeps its own fixed `data-uuid`, so we never rely on WeTravel reading
  * a swapped attribute at click time. With a single UUID, no toggle is shown.
+ *
+ * `mode` pins the widget to one style and renders only that trip, with no
+ * toggle. A pricing card passes it: a card titled "Self Guided" must open the
+ * self-guided checkout, and it used to show a toggle pre-set to Guided — so
+ * the obvious press booked the more expensive guided trip.
  */
 type Props = {
   guidedUuid?: string | null;
@@ -18,6 +23,9 @@ type Props = {
   guidedLabel?: string;
   selfGuidedLabel?: string;
   buttonClass?: string;
+  mode?: 'guided' | 'self';
+  /** Toggle label for screen readers, e.g. "Tour style". */
+  groupLabel?: string;
 };
 
 const {
@@ -27,23 +35,29 @@ const {
   label = 'Book Now',
   guidedLabel = 'Guided',
   selfGuidedLabel = 'Self-guided',
-  buttonClass
+  buttonClass,
+  mode,
+  groupLabel
 } = Astro.props;
 
-const hasGuided = !!guidedUuid;
-const hasSelf = !!selfGuidedUuid;
+const hasGuided = !!guidedUuid && mode !== 'self';
+const hasSelf = !!selfGuidedUuid && mode !== 'guided';
 const both = hasGuided && hasSelf;
 ---
 
-<div class="wetravel-booking flex w-full flex-col gap-3">
+<div
+  class="wetravel-booking flex w-full flex-col gap-3"
+  data-wt-mode={both ? 'guided' : hasSelf ? 'self' : 'guided'}
+>
   {both ? (
     <div
       class="wt-toggle inline-flex w-full self-stretch rounded-md bg-slate-100 p-1 text-sm dark:bg-slate-700"
-      role="tablist"
+      role="group"
+      aria-label={groupLabel}
     >
       <button
         type="button"
-        class="wt-seg is-active flex-1 rounded px-3 py-1.5 font-medium transition-colors"
+        class="wt-seg is-active min-h-11 flex-1 rounded px-3 py-2 font-medium transition-colors"
         data-mode="guided"
         aria-pressed="true"
       >
@@ -51,7 +65,7 @@ const both = hasGuided && hasSelf;
       </button>
       <button
         type="button"
-        class="wt-seg flex-1 rounded px-3 py-1.5 font-medium transition-colors"
+        class="wt-seg min-h-11 flex-1 rounded px-3 py-2 font-medium transition-colors"
         data-mode="self"
         aria-pressed="false"
       >
@@ -117,6 +131,12 @@ const both = hasGuided && hasSelf;
             .forEach((pane) => {
               (pane as HTMLElement).hidden = pane.dataset.wtPane !== mode;
             });
+          (root as HTMLElement).dataset.wtMode = mode;
+          // The enquiry form listens for this so its "tour type" follows the
+          // style the visitor just picked instead of defaulting to Guided.
+          root.dispatchEvent(
+            new CustomEvent('wt:mode', { bubbles: true, detail: { mode } })
+          );
         });
       });
     });
