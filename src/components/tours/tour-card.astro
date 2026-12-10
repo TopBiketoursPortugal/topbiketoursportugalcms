@@ -258,7 +258,10 @@ const showBookNow =
           <Rating rating={average} class="text-orange-500" />
           <span class="text-neutral-700 tabular-nums dark:text-neutral-300">
             {average.toFixed(1)} · {count}{' '}
-            {t('Tour.Info.Reviews.Unit', language)}
+            {t(
+              count === 1 ? 'Tour.Info.Reviews.UnitOne' : 'Tour.Info.Reviews.Unit',
+              language
+            )}
           </span>
         </div>
       ) : isNewTour ? null : (

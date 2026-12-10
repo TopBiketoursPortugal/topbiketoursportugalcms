@@ -51,6 +51,11 @@ const tourPackageSchema = z.object({
   price: priceSchema,
   popular: z.boolean().default(false),
   duration: z.coerce.string().default(''),
+  // The WeTravel trip this package books. Set per package rather than guessed
+  // from the title: "Guided Premium" is not the Guided trip, and a column
+  // that opens the wrong checkout is worse than one that offers an enquiry.
+  // Empty means the column's button is an enquiry.
+  wetravelUuid: z.coerce.string().optional().nullable(),
   included: z
     .array(
       z.object({
@@ -200,6 +205,13 @@ const tourSchema = z.object({
     .optional()
     .nullable(),
   closestAirport: z.string().optional().nullable(),
+  // Day tours only. A visitor already in Porto decides in minutes on a phone,
+  // so when, how long and where to meet lead the page instead of sitting in
+  // the prose. All three are optional; an empty field prints nothing.
+  startTimes: z.array(z.string()).optional().nullable(),
+  durationHours: z.number().optional().nullable(),
+  meetingPoint: z.string().optional().nullable(),
+  hotelPickup: z.boolean().optional().nullable().default(false),
   isNewTour: z.boolean().optional().nullable().default(false)
 });
 

@@ -1,105 +1,352 @@
 ---
 import type { TourPackageSchema } from 'src/schemas/tours';
 import type { LanguageCodes } from 'src/schemas/language';
-import PricingColumn from 'src/components/building-blocks/pricing-table/pricing-column.astro';
 import type { InferEntrySchema } from 'astro:content';
+import Price from 'src/components/building-blocks/price/price.astro';
 import TourBookNow from './tour-book-now.astro';
 import { isAffirmative, isInclusionFlag } from 'utils/inclusion-flag';
+import type { Season } from 'utils/seasons';
+import { describeSeasonRow } from 'utils/seasons';
+import { t } from 'utils/i18n';
+import { cn } from 'utils/cn';
 
+/*
+ * One comparison grid per pricing table: packages are columns, features are
+ * rows.
+ *
+ * It used to be one card per package, each repeating the full feature list,
+ * so a reader compared "Van support" across three cards by eye and the
+ * three tables on a tour page ran to ~100 rows. Transposed, every feature
+ * label appears once and the difference between packages reads along a row.
+ *
+ * The CMS data is unchanged: each package still carries its own `included`
+ * list, and rows are the union of their titles in authored order. A feature a
+ * package does not list shows a dash, never a cross — absence in the data is
+ * not a statement that it is excluded.
+ */
 type Props = {
   packages?: TourPackageSchema[];
   language?: LanguageCodes;
   tour?: InferEntrySchema<'tours'>;
-  // 'pricing' = first table (shows price + book button);
-  // 'matrix'  = seasons / add-ons tables (rows only, no price header).
+  // 'pricing' = first table (price + per-package Book now in the header);
+  // 'matrix'  = seasons / add-ons tables (rows only).
   variant?: 'pricing' | 'matrix';
+  /** Accessible name for the scrolling region, i.e. the table's heading. */
+  label?: string;
+  /**
+   * Season codes and dates parsed from the tour's pricing notes. A row named
+   * "Single room supplement LS" then reads "Single room supplement · Low
+   * season" with its dates under it, instead of sending the reader to a list
+   * further down the page to decode "LS".
+   */
+  seasons?: Season[];
 };
 
 const {
   packages = [],
   language = 'en',
   tour,
-  variant = 'pricing'
+  variant = 'pricing',
+  label = '',
+  seasons = []
 } = Astro.props;
 
 const showPrice = variant === 'pricing';
-
-// Amounts are handed to <PricingColumn> unformatted now: it renders them
-// through <Price>, which emits one figure per supported currency so the
-// EUR/USD/CAD switcher can reveal the right one. Side effect worth naming:
-// this table used to print €1,596.00 while the card and the sidebar printed
-// €1,596 — all three now agree on the shorter form.
 const currency =
   (packages.length > 0 ? packages[0].price?.currency : null) ?? 'EUR';
+
+// CloudCannon's markdown-aware editor escapes characters such as a leading
+// "+" ("\+258€") and a trailing "*" ("Guided Premium\*").
+const unescape = (value: string) =>
+  String(value ?? '').replace(/\\([+\-*_#])/g, '$1');
+const cleanTitle = (value: string) =>
+  unescape(value).replace(/^#+\s*/, '').trim();
+
+/*
+ * Euro amounts render through <Price>, so the currency switcher converts them
+ * like every other figure on the page. A cell that is only an amount ("+258€")
+ * becomes a price; a cell with exactly one amount among words ("extra 361€ (at
+ * your hotel)") keeps its words around a converted price. Before, the second
+ * kind stayed in euros beside converted dollars in the same table.
+ */
+const AMOUNT_CORE = String.raw`([+−-]?)\s*€\s*(\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?!\d)|([+−-]?)\s*(\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,](\d{1,2}))?\s*€`;
+const AMOUNT_ANY = new RegExp(AMOUNT_CORE, 'gu');
+function toAmount(sign: string, whole: string, cents?: string) {
+  const amount = Number(`${whole.replace(/[.,\s]/g, '')}.${cents ?? '0'}`);
+  if (!Number.isFinite(amount)) return null;
+  return { sign: sign === '+' ? '+' : sign ? '−' : '', amount };
+}
+function parseAmount(raw: string) {
+  const value = unescape(raw);
+  const matches = [...value.matchAll(AMOUNT_ANY)];
+  if (matches.length !== 1) return null;
+  const [match] = matches;
+  const parsed = match[2]
+    ? toAmount(match[1], match[2], match[3])
+    : toAmount(match[4], match[5], match[6]);
+  if (!parsed) return null;
+  const index = match.index ?? 0;
+  return {
+    ...parsed,
+    before: value.slice(0, index).trimStart(),
+    after: value.slice(index + match[0].length).trimEnd()
+  };
+}
+
+// "minimum 8 pax" is trade shorthand; the reader is not in the trade.
+const peopleUnit = t('Tour.Info.Group.Unit', language);
+const plainWords = (value: string) =>
+  unescape(value).replace(/(\d+)\s*pax\b/giu, `$1 ${peopleUnit}`);
+
+const isBlank = (value: string) => /^\s*[-–—]?\s*$/u.test(unescape(value));
+
+type Cell = { description: string; info: string } | undefined;
+const rowTitles: string[] = [];
+const seen = new Set<string>();
+for (const pkg of packages) {
+  for (const feature of pkg.included ?? []) {
+    const key = cleanTitle(feature.title ?? '');
+    if (!seen.has(key)) {
+      seen.add(key);
+      rowTitles.push(key);
+    }
+  }
+}
+const cellFor = (pkg: TourPackageSchema, title: string): Cell => {
+  const feature = (pkg.included ?? []).find(
+    (f) => cleanTitle(f.title ?? '') === title
+  );
+  if (!feature) return undefined;
+  const cell = { description: feature.description ?? '', info: feature.info ?? '' };
+  return isBlank(cell.description) && !cell.info.trim() ? undefined : cell;
+};
+
+/*
+ * Rows with nothing in any column are dropped, and a row whose value is the
+ * same amount or text for every package ("+280€" under all three) prints it
+ * once across the columns. A seasons table that repeated each surcharge three times now reads
+ * as what it is: one surcharge per season.
+ */
+const rows = rowTitles
+  .map((title) => {
+    const cells = packages.map((pkg) => cellFor(pkg, title));
+    const first = cells[0];
+    // Ticks stay one per column: a row of ticks is how a comparison grid is
+    // scanned. Only repeated amounts and text are merged.
+    const shared =
+      packages.length > 1 &&
+      !!first &&
+      !isInclusionFlag(first.description) &&
+      cells.every(
+        (cell) =>
+          !!cell &&
+          cell.description.trim() === first.description.trim() &&
+          cell.info.trim() === first.info.trim()
+      );
+    return { title, cells, shared, label: describeSeasonRow(title, seasons) };
+  })
+  .filter((row) => row.cells.some(Boolean));
+
+const includedLabel = t('Tour.Pricing.Included', language);
+const notIncludedLabel = t('Tour.Pricing.NotIncluded', language);
+const bookButtonClass =
+  'min-h-11 w-full rounded-md border border-primary bg-transparent px-3 text-sm font-semibold text-primary hover:bg-primary hover:text-white dark:border-emerald-300 dark:text-emerald-300 dark:hover:bg-emerald-300 dark:hover:text-gray-900';
 ---
 
-<div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-  {packages.map(
-    ({ title, duration, popular, included = [], price = { price: 0 } }) => (
-      <PricingColumn
-        title={title}
-        price={showPrice ? (price?.price ?? 0) : 0}
-        promo={showPrice ? (price?.promo ?? 0) : 0}
-        currency={currency}
-        language={language}
-        period={showPrice ? duration : ''}
-        popular={popular}
-        bestValue={price?.bestValue ?? false}
-        showPrice={showPrice}
+{packages.length > 0 && (
+  <div class="tour-pricing" data-variant={variant}>
+    {packages.length > 2 ? (
+      <p class="mb-2 flex items-center gap-1.5 text-sm text-gray-600 sm:hidden dark:text-gray-300">
+        <i class="icon-[ph--hand-swipe-right] h-4 w-4" aria-hidden="true" />
+        {t('Tour.Pricing.ScrollHint', language)}
+      </p>
+    ) : null}
+    <div
+      class="pricing-scroll overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700"
+      role="region"
+      aria-label={label}
+      tabindex="0"
+    >
+      <table
+        class="w-full border-separate border-spacing-0 text-[0.9375rem]"
+        style={`min-width: ${packages.length > 2 ? 8.5 + packages.length * 9 : 0}rem`}
       >
-        {showPrice && tour && (
-          <div slot="action" class="mt-3 flex justify-center">
-            <TourBookNow
-              tour={tour}
-              language={language}
-              variant="column"
-              buttonClass="mb-2 w-auto h-auto min-h-0 rounded-full px-4 py-1 text-sm font-semibold transition-colors bg-black text-white hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200"
-            />
-          </div>
-        )}
-        {(included ?? []).map((feature) => {
-          const { description, title: featureTitle = '', info = '' } = feature;
-          // The description text is the source of truth for the tick/cross.
-          // The `included` boolean is kept in sync with it in the content
-          // files, but it is NOT consulted here: the CMS structure defaults
-          // it to `true` on every new row, so a "No"/"X" row with a stale
-          // `included: true` used to render as a green check.
-          const isBoolean = isInclusionFlag(description);
-          const isYes = isAffirmative(description);
-          return (
-            <div class="flex items-center justify-between gap-3 border-b border-gray-100 py-2 text-sm last:border-0 dark:border-gray-800">
-              <span class="text-gray-600 dark:text-gray-400">
-                {featureTitle}
-              </span>
-              <span
-                class="flex shrink-0 items-center gap-1 text-right font-medium text-gray-900 dark:text-gray-100"
-                title={info}
+        <thead>
+          <tr>
+            <th
+              scope="col"
+              class="pricing-sticky w-[8.5rem] border-b sm:w-[34%] border-gray-200 bg-gray-50 p-3 text-left align-bottom text-sm font-medium text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+            >
+              <span class="sr-only">{t('Tour.Pricing.Feature', language)}</span>
+            </th>
+            {packages.map((pkg) => {
+              const price = pkg.price ?? { price: 0 };
+              const amount = price.promo || price.price || 0;
+              return (
+                <th
+                  scope="col"
+                  class="relative border-b border-l border-gray-200 bg-gray-50 p-3 text-center align-bottom font-normal dark:border-gray-700 dark:bg-gray-900"
+                >
+                  <span class="font-heading block text-base leading-snug font-semibold text-balance text-gray-900 dark:text-white">
+                    {cleanTitle(pkg.title)}
+                  </span>
+                  {showPrice && (pkg.popular || price.bestValue) ? (
+                    <span class="bg-primary mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold text-white">
+                      {t(
+                        pkg.popular
+                          ? 'Tour.Pricing.Popular'
+                          : 'Tour.Pricing.BestValue',
+                        language
+                      )}
+                    </span>
+                  ) : null}
+                  {showPrice && amount ? (
+                    <span class="mt-2 flex flex-wrap items-baseline justify-center gap-x-2">
+                      {price.promo && price.price ? (
+                        <Price
+                          amount={price.price}
+                          currency={currency}
+                          language={language}
+                          class="text-base text-gray-500 line-through"
+                        />
+                      ) : null}
+                      <Price
+                        amount={amount}
+                        currency={currency}
+                        language={language}
+                        class="text-xl font-bold text-gray-900 tabular-nums dark:text-white"
+                      />
+                    </span>
+                  ) : null}
+                  {showPrice && pkg.duration ? (
+                    <span class="mt-0.5 block text-sm text-gray-600 dark:text-gray-300">
+                      {pkg.duration}
+                    </span>
+                  ) : null}
+                  {showPrice && tour ? (
+                    <div class="mt-3">
+                      <TourBookNow
+                        tour={tour}
+                        language={language}
+                        variant="column"
+                        packageUuid={pkg.wetravelUuid}
+                        buttonClass={bookButtonClass}
+                      />
+                    </div>
+                  ) : null}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr class="even:bg-gray-50/60 dark:even:bg-gray-900/40">
+              <th
+                scope="row"
+                class="pricing-sticky border-b border-gray-100 p-3 text-left align-top font-normal text-gray-700 dark:border-gray-800 dark:text-gray-200"
               >
-                {isBoolean ? (
-                  isYes ? (
-                    <i
-                      class="icon-[ph--check-circle-fill] h-5 w-5 text-green-600"
-                      title="Included in price."
-                      aria-label="Included"
-                    />
-                  ) : (
-                    <i
-                      class="icon-[ph--x-circle-fill] h-5 w-5 text-red-500"
-                      title="Not included in price."
-                      aria-label="Not included"
-                    />
-                  )
-                ) : (
-                  description
-                )}
-                {info ? (
-                  <i class="icon-[ph--info-light] h-4 w-4 text-gray-400" />
+                {plainWords(row.label.title)}
+                {row.label.dates ? (
+                  <span class="mt-0.5 block text-sm text-gray-600 dark:text-gray-400">
+                    {row.label.dates}
+                  </span>
                 ) : null}
-              </span>
-            </div>
-          );
-        })}
-      </PricingColumn>
-    )
-  )}
-</div>
+              </th>
+              {(row.shared ? [row.cells[0]] : row.cells).map((cell) => {
+                const span = row.shared ? packages.length : undefined;
+                if (!cell) {
+                  return (
+                    <td class="border-b border-l border-gray-100 p-3 text-center align-top text-gray-400 dark:border-gray-800">
+                      <span aria-hidden="true">—</span>
+                    </td>
+                  );
+                }
+                const flag = isInclusionFlag(cell.description);
+                const yes = flag && isAffirmative(cell.description);
+                const amount = flag ? null : parseAmount(cell.description);
+                return (
+                  <td
+                    colspan={span}
+                    class={cn(
+                      'border-b border-l border-gray-100 p-3 align-top text-gray-900 tabular-nums dark:border-gray-800 dark:text-gray-100',
+                      // A value spanning every column is centred on a wide
+                      // screen; on a phone the centre is off-screen, so it
+                      // starts at the first package column instead.
+                      span ? 'text-left sm:text-center' : 'text-center'
+                    )}
+                  >
+                    {flag ? (
+                      yes ? (
+                        <i
+                          class="icon-[ph--check-circle-fill] inline-block h-5 w-5 text-green-700 dark:text-green-400"
+                          role="img"
+                          aria-label={includedLabel}
+                        />
+                      ) : (
+                        <i
+                          class="icon-[ph--x-circle-fill] inline-block h-5 w-5 text-red-600 dark:text-red-400"
+                          role="img"
+                          aria-label={notIncludedLabel}
+                        />
+                      )
+                    ) : amount ? (
+                      <span class="font-medium">
+                        {amount.before ? `${plainWords(amount.before)} ` : null}
+                        <Price
+                          amount={amount.amount}
+                          sign={amount.sign}
+                          currency={currency}
+                          language={language}
+                          class="whitespace-nowrap"
+                        />
+                        {amount.after ? ` ${plainWords(amount.after)}` : null}
+                      </span>
+                    ) : (
+                      <span class="font-medium">{plainWords(cell.description)}</span>
+                    )}
+                    {cell.info ? (
+                      <span class="mt-1 block text-sm font-normal text-gray-600 dark:text-gray-300">
+                        {cell.info}
+                      </span>
+                    ) : null}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+)}
+
+<style>
+  /* The feature column stays put while the packages scroll sideways on a
+     phone, so a row never loses its label. */
+  .pricing-sticky {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: var(--pricing-row-bg, #ffffff);
+  }
+  :global(.dark) .pricing-sticky {
+    --pricing-row-bg: rgb(2 6 23);
+  }
+  thead .pricing-sticky {
+    z-index: 2;
+  }
+  tr:nth-child(even) > .pricing-sticky {
+    background-color: color-mix(in srgb, #f9fafb 60%, #ffffff);
+  }
+  :global(.dark) tr:nth-child(even) > .pricing-sticky {
+    background-color: rgb(9 14 28);
+  }
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  .pricing-scroll:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+</style>

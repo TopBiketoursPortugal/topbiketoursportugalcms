@@ -5,6 +5,7 @@ import TourForm from './tour-form.astro';
 import { t } from 'utils/i18n';
 import type { InferEntrySchema } from 'astro:content';
 import type { LanguageCodes } from 'src/schemas/language';
+import WeTravelButton from 'src/components/page-sections/wetravel-button/wetravel-button.astro';
 
 /**
  * Tour "Book Now" call-to-action. WeTravel takes priority, then the
@@ -21,12 +22,39 @@ type Props = {
   language: LanguageCodes;
   variant?: 'panel' | 'inline' | 'column';
   buttonClass?: string;
+  /**
+   * 'column' only: the WeTravel trip of the pricing package this button sits
+   * under (`packages[].wetravelUuid`). It books exactly that trip. A package
+   * with no trip of its own gets an enquiry, never a neighbour's checkout.
+   */
+  packageUuid?: string | null;
 };
 
-const { tour, language, variant = 'panel', buttonClass } = Astro.props;
+const {
+  tour,
+  language,
+  variant = 'panel',
+  buttonClass,
+  packageUuid
+} = Astro.props;
 const { wetravel, feature } = tour;
 const hasWetravel = !!(wetravel?.guidedUuid || wetravel?.selfGuidedUuid);
 const bookLabel = t('Tour.Form.Button.Text', language);
+const styleLabel = t('Tour.Booking.StyleLabel', language);
+
+const columnUuid = variant === 'column' ? packageUuid?.trim() : undefined;
+// A WeTravel tour's package without its own trip must not borrow another one.
+const columnWithoutTrip = variant === 'column' && hasWetravel && !columnUuid;
+
+/*
+ * A day tour sold through FareHarbor/Bokun is bought on the spot: someone in
+ * Porto choosing this afternoon's ride. There, "Book now" leads and the
+ * enquiry is the alternative, matching the phone bar. A multi-day holiday
+ * keeps the enquiry first.
+ */
+const bookFirst = !hasWetravel && !!feature?.bokunLink;
+const primaryButtonClass =
+  'bg-accent text-heading border-transparent hover:brightness-105';
 
 // Secondary treatment for the sidebar's booking button, so it reads as the
 // alternative to the accent-coloured enquiry action above it rather than as a
@@ -45,7 +73,31 @@ const secondaryButtonClass =
    * who is ready to buy still sees "Book now" without opening anything.
    */
   <div class="flex w-full flex-col gap-3">
-    <TourForm code={tour.code} title={tour.title} />
+    {bookFirst ? (
+      <Linkbutton
+        href={feature!.bokunLink!}
+        title={bookLabel}
+        stretch
+        class={primaryButtonClass}
+      >
+        {bookLabel}
+      </Linkbutton>
+    ) : null}
+    <TourForm
+      code={tour.code}
+      title={tour.title}
+      secondary={bookFirst}
+      multiDay={tour.tourtype === 'PackageTour'}
+    />
+    {/* "No payment now" describes the enquiry, so it sits under the enquiry
+        button and above Book now — which does take payment. */}
+    <p class="-mt-1 flex w-full items-start gap-2 text-sm text-gray-600 dark:text-gray-300">
+      <i
+        class="icon-[ph--shield-check-light] mt-0.5 h-4 w-4 shrink-0"
+        aria-hidden="true"
+      ></i>
+      {t('Tour.Sidebar.Reassurance', language)}
+    </p>
     {hasWetravel ? (
       <WeTravelBooking
         guidedUuid={wetravel?.guidedUuid}
@@ -54,19 +106,28 @@ const secondaryButtonClass =
         label={bookLabel}
         guidedLabel={t('Tour.Booking.Guided', language)}
         selfGuidedLabel={t('Tour.Booking.SelfGuided', language)}
+        groupLabel={styleLabel}
         buttonClass={buttonClass ?? secondaryButtonClass}
       />
-    ) : feature?.bokunLink ? (
-      <Linkbutton
-        href={feature.bokunLink}
-        title={bookLabel}
-        stretch
-        class={buttonClass ?? secondaryButtonClass}
-      >
-        {bookLabel}
-      </Linkbutton>
     ) : null}
   </div>
+) : columnUuid && hasWetravel ? (
+  <WeTravelButton
+    uuid={columnUuid}
+    uid={wetravel?.uid ?? undefined}
+    label={bookLabel}
+    class={buttonClass}
+  />
+) : columnWithoutTrip ? (
+  <Linkbutton
+    href="#tour-booking"
+    title={t('Tour.Pricing.EnquireInstead', language)}
+    stretch={variant !== 'column'}
+    class={buttonClass}
+    data-open-enquiry
+  >
+    {t('Tour.Pricing.EnquireInstead', language)}
+  </Linkbutton>
 ) : hasWetravel ? (
   <WeTravelBooking
     guidedUuid={wetravel?.guidedUuid}
@@ -75,6 +136,7 @@ const secondaryButtonClass =
     label={bookLabel}
     guidedLabel={t('Tour.Booking.Guided', language)}
     selfGuidedLabel={t('Tour.Booking.SelfGuided', language)}
+    groupLabel={styleLabel}
     buttonClass={buttonClass}
   />
 ) : feature?.bokunLink ? (
@@ -92,6 +154,7 @@ const secondaryButtonClass =
     title={bookLabel}
     stretch={variant !== 'column'}
     class={buttonClass}
+    data-open-enquiry
   >
     {bookLabel}
   </Linkbutton>

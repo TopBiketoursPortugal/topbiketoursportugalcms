@@ -54,7 +54,7 @@ const defaultHref = hrefs.filter((h) => h.hreflang === defaultLocale.code)[0];
   </slot>
 
   {showPageTitle ? (
-    <Heading as="h1" class="px-6 text-4xl font-bold capitalize">
+    <Heading as="h1" class="px-6 pt-2 pb-4 text-4xl font-bold capitalize md:px-8 md:pb-6">
       {frontmatter?.title}
     </Heading>
   ) : null}

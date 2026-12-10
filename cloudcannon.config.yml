@@ -262,6 +262,13 @@ collections_config:
         type: text
         comment: Duration of this package (e.g. "3 days")
         cascade: true
+      packages[*].wetravelUuid:
+        type: text
+        label: WeTravel trip ID
+        comment:
+          The WeTravel trip this package's Book now button opens (the number in
+          its checkout link). Leave empty and the column offers an enquiry instead.
+        cascade: true
       packagesTitle:
         type: text
         comment: Optional heading shown above the first pricing table
@@ -532,6 +539,35 @@ collections_config:
         cascade: true
       closestAirport:
         type: text
+        cascade: true
+      startTimes:
+        type: multiselect
+        options:
+          allow_create: true
+          values: []
+        comment: >-
+          Day tours only. Departure times as 24-hour clock, one per entry
+          (e.g. 10:00 and 14:30). Shown at the top of the tour page.
+        cascade: true
+      durationHours:
+        type: number
+        options:
+          min: 1
+          max: 14
+          step: 0.5
+        comment: >-
+          Day tours only. Length of the ride in hours. Leave empty when it
+          varies (e.g. half day); the page then shows "1 day".
+        cascade: true
+      meetingPoint:
+        type: text
+        comment: >-
+          Day tours only. Where riders meet, as a street address (e.g. Rua Dom
+          João IV 385, Porto). Leave empty for hotel-pickup tours.
+        cascade: true
+      hotelPickup:
+        type: checkbox
+        comment: Day tours only. Tick when we collect riders from their hotel.
         cascade: true
       isNewTour:
         type: checkbox
