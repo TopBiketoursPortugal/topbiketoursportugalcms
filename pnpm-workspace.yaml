@@ -2,7 +2,7 @@
 # `catalogMode: strict` makes `pnpm add <pkg>` write the version here.
 catalogMode: strict
 catalog:
-  astro: 7.4.4
+  astro: 7.5.1
   astro-icon: 1.2.0
   astro-pagefind: 2.0.1
   astro-seo: 1.2.0
@@ -81,7 +81,18 @@ overrides:
   sharp@<0.35.5: 0.35.5
   # @tailwindcss/typography 0.5.20 pins 6.0.10 (quadratic selector parsing).
   postcss-selector-parser@<6.1.5: ^6.1.5
-# Astro 7.4.4 + unifont 1.x: the npm font provider returns file:// URLs that
+  # workbox-build > glob > foreground-child pins 7.0.x (Windows command and
+  # argument injection, GHSA-ghv9-86vm-4v8m / -m6qr / -w3gc). Builds run on
+  # Linux, so not exploitable here; patch release, same API.
+  cross-spawn@<7.1.1: ^7.1.1
+  # mkcert (local dev certificates only): TLS-client crash and signature
+  # verification advisories fixed in 1.4.3/1.4.4.
+  node-forge@<1.4.4: ^1.4.4
+  # vite > terser: input source-map sourcesContent leak (GHSA-6jpm-p5cq-9q44).
+  terser@<5.51.3: ^5.51.3
+  # @astrojs/rss > fast-xml-parser: quadratic scans (GHSA-474x, GHSA-7cfw).
+  fast-xml-parser@<5.12.1: ^5.12.1
+# Astro 7.5.1 + unifont 1.x: the npm font provider returns file:// URLs that
 # Astro's font fetcher passes to fetch(). Drop once Astro reads them itself.
 patchedDependencies:
-  astro@7.4.4: patches/astro@7.4.4.patch
+  astro@7.5.1: patches/astro@7.5.1.patch
