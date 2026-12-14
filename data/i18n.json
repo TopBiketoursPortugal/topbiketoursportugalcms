@@ -234,7 +234,8 @@
     "Tours.Tags.DayTour.Title": "Day bike tours: $1",
     "Tours.Tags.NoResults.AlternateTags.Title": "Could try other tags:",
     "Tours.Tags.NoResults.Title": "No tours yet for tag $1",
-    "Tours.Tags.PackageTour.Title": "Multi-day bike tours: $1"
+    "Tours.Tags.PackageTour.Title": "Multi-day bike tours: $1",
+    "Footer.ComplaintsBook": "Complaints Book"
   },
   "pt": {
     "Bikes.MoreInfo": "Mais informações",
@@ -471,7 +472,8 @@
     "Tours.Tags.DayTour.Title": "Tours diários de bicicleta: $1",
     "Tours.Tags.NoResults.AlternateTags.Title": "Pode experimentar outras etiquetas:",
     "Tours.Tags.NoResults.Title": "Ainda não há tours para a etiqueta $1",
-    "Tours.Tags.PackageTour.Title": "Tours de bicicleta de vários dias: $1"
+    "Tours.Tags.PackageTour.Title": "Tours de bicicleta de vários dias: $1",
+    "Footer.ComplaintsBook": "Livro de Reclamações"
   },
   "de": {
     "Bikes.MoreInfo": "Mehr erfahren",
@@ -708,7 +710,8 @@
     "Tours.Tags.DayTour.Title": "Tagestouren der Kategorie $1",
     "Tours.Tags.NoResults.AlternateTags.Title": "Probieren Sie andere Kategorien:",
     "Tours.Tags.NoResults.Title": "Noch keine Touren für die Kategorie $1",
-    "Tours.Tags.PackageTour.Title": "Touren der Kategorie $1"
+    "Tours.Tags.PackageTour.Title": "Touren der Kategorie $1",
+    "Footer.ComplaintsBook": "Beschwerdebuch"
   },
   "es": {
     "Bikes.MoreInfo": "Más información",
@@ -945,7 +948,8 @@
     "Tours.Tags.DayTour.Title": "Tours de un día con la etiqueta $1",
     "Tours.Tags.NoResults.AlternateTags.Title": "Puedes probar otras categorías:",
     "Tours.Tags.NoResults.Title": "Todavía no hay tours para la etiqueta $1",
-    "Tours.Tags.PackageTour.Title": "Tours con la etiqueta $1"
+    "Tours.Tags.PackageTour.Title": "Tours con la etiqueta $1",
+    "Footer.ComplaintsBook": "Libro de Reclamaciones"
   },
   "fr": {
     "Bikes.MoreInfo": "En savoir plus",
@@ -1182,7 +1186,8 @@
     "Tours.Tags.DayTour.Title": "Excursions à la journée — catégorie $1",
     "Tours.Tags.NoResults.AlternateTags.Title": "Essayez d'autres catégories :",
     "Tours.Tags.NoResults.Title": "Aucun circuit pour l'instant dans la catégorie $1",
-    "Tours.Tags.PackageTour.Title": "Circuits — catégorie $1"
+    "Tours.Tags.PackageTour.Title": "Circuits — catégorie $1",
+    "Footer.ComplaintsBook": "Livre de réclamations"
   },
   "nl": {
     "Bikes.MoreInfo": "Meer info",
@@ -1419,6 +1424,7 @@
     "Tours.Tags.DayTour.Title": "Dagtochten met tag $1",
     "Tours.Tags.NoResults.AlternateTags.Title": "Probeer eens een andere categorie:",
     "Tours.Tags.NoResults.Title": "Nog geen tours voor de tag $1",
-    "Tours.Tags.PackageTour.Title": "Tours met tag $1"
+    "Tours.Tags.PackageTour.Title": "Tours met tag $1",
+    "Footer.ComplaintsBook": "Klachtenboek"
   }
 }
