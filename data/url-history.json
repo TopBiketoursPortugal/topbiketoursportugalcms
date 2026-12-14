@@ -14,7 +14,7 @@
     },
     {
       "from": "/bicycles/",
-      "destination": "/rent-bike-porto-portugal/",
+      "destination": "/our-bikes/",
       "status": 301
     },
     {
@@ -8625,6 +8625,11 @@
     {
       "from": "/pt/tours/tras-os-montes-e-alto-douro-de-bicicleta-top-bike-tours/",
       "destination": "/pt/tours/cycling-tours-tras-os-montes/",
+      "status": 301
+    },
+    {
+      "from": "/rent-bike-porto-portugal/",
+      "destination": "/our-bikes/",
       "status": 301
     },
     {
