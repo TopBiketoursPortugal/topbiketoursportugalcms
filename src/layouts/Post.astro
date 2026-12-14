@@ -127,11 +127,21 @@ const latestPosts = (
           data-pagefind-body
           data-pagefind-filter={`language:${language}`}
         >
+          {/*
+            The hero is the LCP element on every post. It was lazy-loaded at
+            its full 2048 px source width (233 KB shown at ~609 px), costing
+            ~1.3 s of mobile LCP in Lighthouse. `sizes` follows the 3fr column
+            of the grid below: max-w-6xl minus px-8, minus the 40 px gap.
+          */}
           <Image
             class="aspect-video rounded-lg"
             src={imageSrc}
             alt={alt ?? title}
-            loading="lazy"
+            loading="eager"
+            fetchpriority="high"
+            data-abovethefold="1"
+            widths={[480, 768, 1024, 1536]}
+            sizes="(min-width: 1152px) 786px, (min-width: 640px) calc((100vw - 104px) * 0.75), calc(100vw - 64px)"
             data-pagefind-meta="image[src], image_alt[alt]"
             data-editable="image"
             data-prop-src="image.src"
