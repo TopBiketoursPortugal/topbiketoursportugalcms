@@ -25,7 +25,7 @@ import {
   LOCALES,
   DEFAULT_LOCALE
 } from './tools/seo/lib/alternates.mjs';
-import { noindexPathSet } from './tools/seo/lib/routes.mjs';
+import { noindexPathSet, PAGINATED } from './tools/seo/lib/routes.mjs';
 import type { ValidRedirectStatus } from 'astro';
 import { writeFile } from 'fs/promises';
 import path from 'path';
@@ -243,7 +243,11 @@ export default defineConfig({
       // gets the flag later drops out of the sitemap on the next build.
       filter: (page) => {
         const { pathname } = new URL(page);
-        return !NOINDEX_PATHS.has(pathname);
+        // Tag archive pages 2+ render `noindex, follow` from the page
+        // component (blog/tags/[tag]/[...page].astro), not from content, so
+        // NOINDEX_PATHS cannot see them. Blog index pages 2+ already 301 to
+        // /blog/ via data/routing.json, so excluding them changes nothing.
+        return !NOINDEX_PATHS.has(pathname) && !PAGINATED.test(pathname);
       },
       // Stamp each content-backed URL with the date of the commit that last
       // touched it. Without this Google has no reason to recrawl a page it
