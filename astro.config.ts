@@ -11,7 +11,7 @@ import icon from 'astro-icon';
 import editableRegions from '@cloudcannon/editable-regions/astro-integration';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
-import AstroPWA from '@vite-pwa/astro';
+import { AstroPWAIntegration as AstroPWA } from '@vite-pwa/astro';
 
 import tailwindcss from '@tailwindcss/vite';
 import RouteData from './data/routing.json';
@@ -186,7 +186,7 @@ export default defineConfig({
           }
         ]
       },
-      workbox: {
+      generateSW: {
         // This is a multi-page site, so navigations must always go to the
         // network. `navigateFallback` (an SPA pattern) registered a
         // NavigationRoute that answered EVERY navigation from the precache
