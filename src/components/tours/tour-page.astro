@@ -628,7 +628,7 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
 
   <TourProductSchema
     name={tour.title}
-    description={tour.description}
+    description={tour.description ?? tour.seo?.page_description ?? undefined}
     image={image?.src}
     url={getTourPath(tour, language)}
     price={minPrice}

@@ -48,7 +48,8 @@ function markdownToText(md: string) {
     .replace(/^\s{0,3}[-*+]\s+/gm, '') // bullet markers
     .replace(/^\s{0,3}\d+\.\s+/gm, '') // ordered-list markers
     .replace(/\s+/g, ' ') // collapse all whitespace, newlines included
-    .trim();
+    .trim()
+    .replace(/^[QA]:\s*/, ''); // authored "Q:"/"A:" labels (/faqs/)
 }
 
 const {
