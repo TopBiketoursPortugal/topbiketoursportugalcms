@@ -312,9 +312,19 @@ const navColumns = links.filter(({ links: sub = [] }) => sub.length > 1);
       </div>
       {/* Copyright & Legal row */}
       <div class="flex flex-col items-center gap-2 text-xs text-gray-500 sm:flex-row sm:justify-between">
-        <span>&copy; Top Bike Tours Portugal {year}</span>
+        {/* Portuguese travel and tourism operators must identify their
+            Turismo de Portugal registrations (RNAVT: travel agency, RNAAT:
+            tourism-activity operator) and link the electronic complaints
+            book. It is also the trust signal a buyer of a €1,600 tour
+            looks for, so it sits on every page rather than only /contacts/. */}
+        <div class="flex flex-col items-center gap-1 sm:items-start">
+          <span>&copy; Top Bike Tours Portugal {year}</span>
+          <span>
+            Top Biketours Portugal, Unipessoal Lda · RNAVT 7008 · RNAAT 7/2014
+          </span>
+        </div>
         <nav aria-label={t('Footer.LegalNav.Label', language)}>
-          <ul class="flex gap-4">
+          <ul class="flex flex-wrap justify-center gap-4">
             <li>
               <a
                 href={termsPagePagePath}
@@ -330,6 +340,16 @@ const navColumns = links.filter(({ links: sub = [] }) => sub.length > 1);
                 title={t('PrivacyPolicy', language)}
               >
                 {t('PrivacyPolicy', language)}
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://www.livroreclamacoes.pt/Inicio/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="transition-colors hover:text-gray-300 focus-visible:text-gray-300 focus-visible:outline-none"
+              >
+                {t('Footer.ComplaintsBook', language)}
               </a>
             </li>
           </ul>

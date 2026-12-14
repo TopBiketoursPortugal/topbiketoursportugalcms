@@ -106,7 +106,7 @@
             },
             {
               "text": "Bicycles",
-              "href": "/rent-bike-porto-portugal/"
+              "href": "/our-bikes/"
             },
             {
               "text": "Faqs",
@@ -127,7 +127,7 @@
           "links": [
             {
               "text": "Our Bicycles",
-              "href": "/rent-bike-porto-portugal/"
+              "href": "/our-bikes/"
             }
           ]
         }
@@ -304,7 +304,7 @@
             },
             {
               "text": "Bewertungen",
-              "href": "/de/bewertungen/"
+              "href": "/de/testimonials/"
             }
           ]
         },
@@ -344,7 +344,7 @@
             },
             {
               "text": "Bewertungen",
-              "href": "/de/bewertungen/"
+              "href": "/de/testimonials/"
             },
             {
               "text": "Tourkategorien",
@@ -373,7 +373,7 @@
             },
             {
               "text": "Häufige Fragen",
-              "href": "/de/haeufige-fragen/"
+              "href": "/de/faqs/"
             },
             {
               "text": "Stornierungsbedingungen",

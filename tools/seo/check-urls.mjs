@@ -105,6 +105,52 @@ if (pending.length) {
   );
 }
 
+// Translations are paired with their English entry by collection + filename
+// (see lib/alternates.mjs). Two ways that pairing has gone wrong in practice:
+//
+//   - The English entry was merged away and 301'd, but its translations were
+//     left behind: live, indexed, in the sitemap, with no English alternate,
+//     competing with the page they were merged into.
+//   - The English entry was set to `no_index` to stop it competing with a
+//     tour page, but its translations kept `no_index: false`, so the same
+//     cannibalization carried on in five languages.
+//
+// Retire or noindex a page in every language at once; these rules make the
+// build say so when one is missed.
+const englishByName = new Map();
+for (const route of routes.values()) {
+  if (route.language !== 'en') continue;
+  englishByName.set(
+    `${route.collection}:${route.file.split('/').at(-1)}`,
+    route
+  );
+}
+const orphaned = [];
+const noindexDrift = [];
+for (const route of routes.values()) {
+  if (route.language === 'en' || isUnnamed(route.file)) continue;
+  const english = englishByName.get(
+    `${route.collection}:${route.file.split('/').at(-1)}`
+  );
+  if (!english) orphaned.push(`${route.file} — ${route.url}`);
+  else if (english.noIndex && !route.noIndex)
+    noindexDrift.push(`${route.file} — ${route.url} (English: ${english.url})`);
+}
+if (orphaned.length) {
+  fail(
+    'orphaned-translation',
+    `${orphaned.length} translation(s) have no English entry — retire them with a 301 like the English page, or restore it`,
+    orphaned
+  );
+}
+if (noindexDrift.length) {
+  fail(
+    'noindex-drift',
+    `${noindexDrift.length} translation(s) are indexable while their English entry is \`no_index\` — set \`seo.no_index: true\` on them too`,
+    noindexDrift
+  );
+}
+
 const usingDist = existsSync(DIST) && statSync(DIST).isDirectory();
 
 /** URLs served by the built site, from the emitted index.html files. */

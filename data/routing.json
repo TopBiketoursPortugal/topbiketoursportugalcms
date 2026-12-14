@@ -1414,6 +1414,86 @@
       "from": "/pt/blog/pedalar-em-portugal-o-que-saber/",
       "destination": "/pt/blog/tours-de-ciclismo-em-portugal-o-que-precisa-de-saber/",
       "status": 301
+    },
+    {
+      "from": "/de/blog/best-porto-to-lisbon-cycling-holiday/",
+      "destination": "/de/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/de/blog/cycling-porto-to-lisbon-cycling-tour-guide/",
+      "destination": "/de/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/de/blog/porto-to-lisbon-by-bicycle-a-premium-coastal-adventure-at-atlantic-peace/",
+      "destination": "/de/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/es/blog/best-porto-to-lisbon-cycling-holiday/",
+      "destination": "/es/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/es/blog/cycling-porto-to-lisbon-cycling-tour-guide/",
+      "destination": "/es/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/es/blog/porto-to-lisbon-by-bicycle-a-premium-coastal-adventure-at-atlantic-peace/",
+      "destination": "/es/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/fr/blog/best-porto-to-lisbon-cycling-holiday/",
+      "destination": "/fr/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/fr/blog/cycling-porto-to-lisbon-cycling-tour-guide/",
+      "destination": "/fr/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/fr/blog/porto-to-lisbon-by-bicycle-a-premium-coastal-adventure-at-atlantic-peace/",
+      "destination": "/fr/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/nl/blog/best-porto-to-lisbon-cycling-holiday/",
+      "destination": "/nl/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/nl/blog/cycling-porto-to-lisbon-cycling-tour-guide/",
+      "destination": "/nl/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/nl/blog/porto-to-lisbon-by-bicycle-a-premium-coastal-adventure-at-atlantic-peace/",
+      "destination": "/nl/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/melhor-tour-bicicleta-de-porto-a-lisboa/",
+      "destination": "/pt/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/porto-a-lisboa-tour-organizado-guia-completo/",
+      "destination": "/pt/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/porto-a-lisboa-de-bicicleta-uma-aventura-costeira-premium/",
+      "destination": "/pt/blog/cycling-porto-lisbon-travel-guide/",
+      "status": 301
+    },
+    {
+      "from": "/pt/blog/greater/",
+      "destination": "/pt/blog/bicicletas-electricas-como-ajudam-no-seu-percurso/",
+      "status": 301
     }
   ]
 }

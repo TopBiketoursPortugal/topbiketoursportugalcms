@@ -1,0 +1,63 @@
+---
+/**
+ * An iframe that is only fetched when it is about to scroll into view.
+ *
+ * `loading="lazy"` alone is not enough for the Google Maps embeds: Chrome
+ * starts lazy iframes 1,250–2,500 px before they reach the viewport, so on a
+ * tour page the route map (~840 KB of Maps JS and tiles) still loaded during
+ * page start-up and competed with the hero and the booking widget. Here the
+ * `src` is held in `data-src` and assigned by an IntersectionObserver with a
+ * short margin, so the map still appears as the visitor scrolls to it but
+ * costs nothing for the visitors who never get there.
+ *
+ * Without JavaScript the <noscript> copy loads as a plain lazy iframe.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = Omit<HTMLAttributes<'iframe'>, 'src'> & {
+  src: string;
+  title: string;
+};
+
+const { src, title, ...attrs } = Astro.props;
+---
+
+<iframe data-lazy-iframe data-src={src} title={title} {...attrs}></iframe>
+<noscript>
+  <iframe src={src} title={title} loading="lazy" {...attrs}></iframe>
+</noscript>
+
+<script>
+  const MARGIN = '300px 0px';
+
+  const load = (frame: HTMLIFrameElement) => {
+    const src = frame.dataset.src;
+    if (src && !frame.src) frame.src = src;
+  };
+
+  const init = () => {
+    const frames = document.querySelectorAll<HTMLIFrameElement>(
+      'iframe[data-lazy-iframe]:not([src])'
+    );
+    if (!frames.length) return;
+    if (!('IntersectionObserver' in window)) {
+      frames.forEach(load);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          load(entry.target as HTMLIFrameElement);
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: MARGIN }
+    );
+    frames.forEach((frame) => observer.observe(frame));
+  };
+
+  // ClientRouter swaps the body without a reload; bundled scripts run once, so
+  // re-scan on every page load (the first one included).
+  document.addEventListener('astro:page-load', init);
+</script>

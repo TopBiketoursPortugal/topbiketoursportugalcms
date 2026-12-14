@@ -30,14 +30,20 @@ const logoUrl = await resolveSchemaImage(
   Astro.site
 );
 
+// contact.json formats the number for display ("(+351) 915 316 999");
+// schema consumers expect E.164.
+const telephone = contact.cellPhone.replace(/[^\d+]/g, '');
+
 const schema = {
   '@context': 'https://schema.org',
-  '@type': 'LocalBusiness',
+  // TravelAgency is a LocalBusiness subtype, so nothing LocalBusiness
+  // provided is lost; it just says what kind of business this is.
+  '@type': 'TravelAgency',
   '@id': organisationId,
   'name': site.site.name,
   'url': baseUrl,
   'description': t('Organization.Description', language),
-  'telephone': contact.cellPhone,
+  'telephone': telephone,
   'email': contact.email,
   'logo': logoUrl,
   'image': imageUrl,
@@ -50,13 +56,15 @@ const schema = {
     'addressLocality': contact.address.city,
     'addressRegion': contact.address.state,
     'postalCode': contact.address.postalCode,
-    'addressCountry': contact.address.country
+    // ISO 3166-1 code, not the localised country name in contact.json.
+    'addressCountry': 'PT'
   },
   'geo': {
     '@type': 'GeoCoordinates',
     'latitude': parseFloat(contact.address.latitude),
     'longitude': parseFloat(contact.address.longitude)
   },
+  'areaServed': { '@type': 'Country', 'name': 'Portugal' },
   'openingHoursSpecification': [
     {
       '@type': 'OpeningHoursSpecification',

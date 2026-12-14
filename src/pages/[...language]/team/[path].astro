@@ -58,11 +58,11 @@ const schema = {
   'description': excerpt,
   'address': {
     '@type': 'PostalAddress',
-    'addressLocality': ContactsData[language].address.state,
-    'addressRegion': ContactsData[language].address.city,
+    'addressLocality': ContactsData[language].address.city,
+    'addressRegion': ContactsData[language].address.state,
     'postalCode': ContactsData[language].address.postalCode,
     'streetAddress': ContactsData[language].address.street,
-    'addressCountry': ContactsData[language].address.country
+    'addressCountry': 'PT'
   }
 };
 const hrefs = await getTeamLanguagesAlternates(teamMember, Astro.site);
