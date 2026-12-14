@@ -86,7 +86,31 @@ import {
   // which lets GA4 model the visitors who never interact with the banner.
   // The _gtmLoaded guard keeps loadGTM() in CookieConsentConfig.ts from
   // injecting the container a second time (double container = duplicate hits).
-  if (gtmId && gtmHostMatches && !window._gtmLoaded) {
+  //
+  // Deferred: the container (GTM + the GA4 gtag it loads + Clarity) was the
+  // biggest main-thread cost on every page — 4–5 s of script on a throttled
+  // phone in Lighthouse, landing exactly while the page was trying to paint
+  // and respond. It now loads on the visitor's first interaction, or 3.5 s
+  // after `load`, whichever is first. Nothing is lost in between: the consent
+  // defaults above and any dataLayer events (booking_handoff, form events) are
+  // queued and processed when gtm.js arrives. The only visits no longer
+  // measured are ones that leave within ~3.5 s of load without touching the
+  // page — the container rarely finished loading for those before either.
+  const EVENTS = [
+    'pointermove',
+    'pointerdown',
+    'scroll',
+    'touchstart',
+    'keydown'
+  ];
+  let gtmScheduled = false;
+  function injectGtm() {
+    if (gtmScheduled) return;
+    gtmScheduled = true;
+    EVENTS.forEach((e) => removeEventListener(e, injectGtm, true));
+    // The consent-grant path (loadGTM() in CookieConsentConfig.ts) may have
+    // injected it already — accepting the banner is itself an interaction.
+    if (window._gtmLoaded) return;
     window._gtmLoaded = true;
     (function (w, d, s, l, i) {
       w[l] = w[l] || [];
@@ -98,6 +122,19 @@ import {
       j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
       f.parentNode.insertBefore(j, f);
     })(window, document, 'script', 'dataLayer', gtmId);
+  }
+
+  if (gtmId && gtmHostMatches && !window._gtmLoaded) {
+    EVENTS.forEach((e) =>
+      addEventListener(e, injectGtm, {
+        capture: true,
+        passive: true,
+        once: true
+      })
+    );
+    const later = () => setTimeout(injectGtm, 3500);
+    if (document.readyState === 'complete') later();
+    else addEventListener('load', later, { once: true });
   }
 
   // WhatConverts (lead-source attribution) stays consent-gated: load it early

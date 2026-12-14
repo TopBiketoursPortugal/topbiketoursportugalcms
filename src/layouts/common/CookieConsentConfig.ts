@@ -67,7 +67,10 @@ function loadWhatConverts() {
   document.head.appendChild(script);
 }
 
-function updateGtagConsent(cookie: CookieConsent.CookieValue) {
+function updateGtagConsent(
+  cookie: CookieConsent.CookieValue,
+  { userAction }: { userAction: boolean }
+) {
   const hasAnalytics = cookie.categories?.includes(CAT_ANALYTICS);
   const hasMarketing = cookie.categories?.includes(CAT_MARKETING);
   const hasFunctionality = cookie.categories?.includes(CAT_FUNCTIONALITY);
@@ -85,8 +88,10 @@ function updateGtagConsent(cookie: CookieConsent.CookieValue) {
 
   // Advanced consent mode: GTM is normally loaded by the inline script in
   // CookieConsent.astro regardless of consent; this is only a fallback
-  // (both paths are guarded by window._gtmLoaded).
-  loadGTM();
+  // (both paths are guarded by window._gtmLoaded). Only on a real banner
+  // action: `onConsent` also fires on every page load for returning visitors,
+  // and loading the container there would undo the deferral in that script.
+  if (userAction) loadGTM();
 
   if (hasAnalytics) {
     loadWhatConverts();
@@ -95,9 +100,10 @@ function updateGtagConsent(cookie: CookieConsent.CookieValue) {
 
 export const config: CookieConsentConfig = {
   root: '#cc-container',
-  onFirstConsent: ({ cookie }) => updateGtagConsent(cookie),
-  onConsent: ({ cookie }) => updateGtagConsent(cookie),
-  onChange: ({ cookie }) => updateGtagConsent(cookie),
+  onFirstConsent: ({ cookie }) =>
+    updateGtagConsent(cookie, { userAction: true }),
+  onConsent: ({ cookie }) => updateGtagConsent(cookie, { userAction: false }),
+  onChange: ({ cookie }) => updateGtagConsent(cookie, { userAction: true }),
   revision: 5,
   guiOptions: {
     consentModal: {
