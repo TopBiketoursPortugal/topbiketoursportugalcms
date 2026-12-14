@@ -1,11 +1,11 @@
 diff --git a/dist/assets/fonts/infra/cached-font-fetcher.js b/dist/assets/fonts/infra/cached-font-fetcher.js
-index 1c1e69f0e52654066e1df078ce6d2306f94674af..70b572dba7620d797a3f7f32f5a3dfbedf3386ad 100644
+index 46243ce..816ee86 100644
 --- a/dist/assets/fonts/infra/cached-font-fetcher.js
 +++ b/dist/assets/fonts/infra/cached-font-fetcher.js
 @@ -1,4 +1,5 @@
  import { isAbsolute } from "node:path";
 +import { fileURLToPath } from "node:url";
- import { AstroError, AstroErrorData } from "../../../core/errors/index.js";
+ import { AstroError, AstroErrorData } from "@astrojs/runtime/_internal/core/errors/index.js";
  export class CachedFontFetcher {
  	#storage;
 @@ -24,6 +25,11 @@ export class CachedFontFetcher {
