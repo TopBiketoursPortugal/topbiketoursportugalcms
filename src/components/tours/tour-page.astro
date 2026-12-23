@@ -204,8 +204,15 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
       class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 from-5% via-black/55 via-35% to-black/10"
     />
     {/* Title overlay — tw-animate-css "enter" on load, delayed past the 0.4s
-          tour-hero morph; motion-safe so reduced-motion skips it */}
-    <div class="absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-8 text-center sm:pb-12">
+          tour-hero morph; motion-safe so reduced-motion skips it.
+
+          From `sm` up the title sits in the same grid as the page below and
+          keeps to the text column. Centred across the whole hero it ran under
+          the price panel, which is pulled up over the photo's foot. On a phone
+          the panel is not there, so the title stays centred. */}
+    <div class="absolute inset-x-0 bottom-0 pb-8 sm:pb-12">
+      <div class="line-container mx-auto grid w-full grid-cols-1 gap-10 px-4 sm:grid-cols-[3fr_minmax(min(200px,100%),1fr)] sm:px-6 lg:px-8">
+        <div class="flex min-w-0 flex-col items-center text-center sm:items-start sm:text-left">
       <h1 class="font-heading motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:fill-mode-both max-w-4xl text-3xl font-bold text-balance text-white [text-shadow:0_2px_18px_rgb(0_0_0/0.55)] motion-safe:delay-200 motion-safe:duration-500 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-4xl md:text-5xl">
         {tour.title}
       </h1>
@@ -214,6 +221,8 @@ const slideWidthRaw = `(100% - ${(cards_per_row - 1) * 1.5}rem) / ${cards_per_ro
           {tour.subTitle}
         </p>
       )}
+        </div>
+      </div>
     </div>
   </header>
 )}
